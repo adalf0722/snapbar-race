@@ -188,6 +188,7 @@ const arrangements = {
   boost:  { bpm:138, swing:0, volume:.44 }
 };
 let audio, fxBus, drumNoise, waves, band, musicMix;
+let roundClips;
 let foregroundCue;
 let soundOn = false, musicOn = false, cue = 'lounge';
 
@@ -196,6 +197,12 @@ function initAudio() {
   musicMix = audio.createGain();
   musicMix.connect(audio.destination);
   resetEffects();
+  roundClips = ['../assets/audio/round-one.wav','../assets/audio/round-two.wav'].map(async url => {
+    try {
+      const response = await fetch(url);
+      return await audio.decodeAudioData(await response.arrayBuffer());
+    } catch { return null; }
+  });
   const wave = partials => audio.createPeriodicWave(new Float32Array(partials.length),Float32Array.from(partials));
   waves = {
     bass:wave([0,1,.58,.24,.09,.07]),
@@ -357,6 +364,30 @@ function play(notes, length = .10, priority=1) {
     tone.frequency.value = frequency;
     voice(tone,tone,bus,at,.085,length*1.6,.012);
   });
+}
+async function roundSound(isSecond) {
+  if (!soundOn || document.hidden) return;
+  const output = fxBus, opening = entrance.length>0;
+  const clip = await roundClips[isSecond ? 1 : 0];
+  // 解碼完成前若已返回首頁、重賽、略過開場或關閉音效，就不再播放。
+  if (output!==fxBus || !soundOn || document.hidden || (opening && !entrance.length)) return;
+  if (!clip) return play(isSecond ? [523,784,1047] : [330,494],.09);
+  const bus = effectBus(4,clip.duration+.12,10);
+  if (!bus) return;
+  if (entrance.length) {
+    const elapsed = Number(entrance[0].currentTime) || 0;
+    entranceVoiceMs = Math.ceil(elapsed+(clip.duration+.12)*1000);
+    for (const animation of entrance) {
+      const duration = animation.effect.getTiming().duration;
+      if (duration<entranceVoiceMs) animation.effect.updateTiming({duration:entranceVoiceMs});
+    }
+  }
+  const t = audio.currentTime;
+  const speaker = audio.createBufferSource(), level = audio.createGain();
+  speaker.buffer = clip;
+  level.gain.value = .85;
+  speaker.connect(level).connect(bus);
+  speaker.start(t+.08);
 }
 function glide(bus,at,from,to,duration,level,type='triangle') {
   const osc = audio.createOscillator();
@@ -603,6 +634,7 @@ function show(id, focusId) {
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let entrance = [];
 let entranceSize;
+let entranceVoiceMs = 0;
 function focusRound() {
   // 教學可直接開始。答題時只聚焦操作區，讓玩家自行用 Tab 選擇按鈕。
   (briefing ? targetBtn('start') : $('stage')).focus({preventScroll:true});
@@ -643,7 +675,7 @@ function announceRound() {
   // 依放大後的關卡標題留白定位，橫放手機也能看清整條路線。
   const badgeTop = badgeY - badge.height*zoomBadge/2;
   route.style.top = badgeTop*(height>width ? .64 : .5)+'px';
-  const timing = {duration:still ? 1400 : 2100,fill:'both'};
+  const timing = {duration:Math.max(still ? 1400 : 2100,entranceVoiceMs),fill:'both'};
   function fly(el, rect, y, scale, isBadge) {
     const dx = width/2 - rect.left - rect.width/2;
     const dy = y - rect.top - rect.height/2;
@@ -671,8 +703,13 @@ function announceRound() {
   ];
   entrance[0].onfinish = () => closeEntrance();
 }
-$('reveal').onclick = () => closeEntrance();
-$('reveal').onkeydown = event => { if (event.key === 'Escape') closeEntrance(); };
+function skipEntrance() {
+  if (!entrance.length) return;
+  closeEntrance();
+  resetEffects();
+}
+$('reveal').onclick = skipEntrance;
+$('reveal').onkeydown = event => { if (event.key === 'Escape') skipEntrance(); };
 function refreshEntrance() {
   if (!entrance.length) return;
   // 手機網址列收合或旋轉時重新計算進場位置，避免開場被直接略過。
@@ -714,6 +751,7 @@ function setFever(on) {
 }
 function begin(nextMode) {
   stopClock();
+  entranceVoiceMs = 0;
   mode = nextMode;
   second = mode==='snap';
   me = sloth = combo = bestCombo = misses = taskNo = 0;
@@ -737,11 +775,11 @@ function begin(nextMode) {
   scoreboard();
   react(second ? 'watch' : 'sleep',second ? '這次我可沒放水喔！' : '你慢慢點，我先瞇一下。');
   show('game','home');
-  play(second ? [523,784,1047] : [330,494],.09);
   briefing = false;
   if (briefed[mode]) nextTask();
   else brief();
   announceRound();
+  roundSound(second);
 }
 function helper(text, wrong=false) {
   $('help').textContent = text;

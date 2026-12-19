@@ -9,13 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "src"
 OUTPUT = ROOT / "index.html"
-IMAGE_TYPES = {
+ASSET_TYPES = {
     ".webp": "image/webp",
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".gif": "image/gif",
     ".svg": "image/svg+xml",
+    ".wav": "audio/wav",
 }
 
 
@@ -26,7 +27,7 @@ def read_source(path):
 def inline_asset(match):
     quote, relative_path = match.groups()
     path = ROOT / relative_path
-    mime_type = IMAGE_TYPES.get(path.suffix.lower())
+    mime_type = ASSET_TYPES.get(path.suffix.lower())
     if mime_type is None:
         raise ValueError(f"Unknown asset type: {relative_path}")
     encoded = base64.b64encode(path.read_bytes()).decode("ascii")

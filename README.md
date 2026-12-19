@@ -43,6 +43,8 @@ AI Summit 現場互動遊戲。兩回合各 **20 秒**，先徒手查資料、�
 
 右上角的「音樂」和「音效」預設都關閉，可分開切換。現場建議由投影電腦開啟兩者，觀眾手機保持靜音。配樂由 Web Audio 即時合成，首頁、徒手和 SnapBar 回合分別為 94、114、138 BPM。
 
+開啟音效後，每回合進場會聽見格鬥遊戲風格的英文播報「Round one!」「Round two!」，配樂會短暫降低音量。播報聲也可離線播放。
+
 | 連續答對 | 畫面與聲音 |
 |---|---|
 | 2 題 | 顯示 Combo，數字回彈，答對音逐步升高 |
@@ -110,6 +112,7 @@ snapbar-race/
 │   └── vendor/
 │       └── qrcode-generator.min.js
 ├── assets/
+│   ├── audio/
 │   └── images/
 ├── build.py
 └── index.html
@@ -117,6 +120,7 @@ snapbar-race/
 
 - 修改 [src/index.html](./src/index.html) 的畫面與教學、[src/style.css](./src/style.css) 的樣式，以及 [src/game.js](./src/game.js) 的遊戲邏輯。
 - 圖檔放在 [assets/images](./assets/images/)，在 HTML、CSS 或 JavaScript 中以引號包住 `../assets/images/檔名.webp` 引用，打包時會轉成內嵌資料。
+- 回合播報的 WAV 音檔放在 [assets/audio](./assets/audio/)，由提供的原始音訊素材轉檔並調整音量，打包時一併內嵌。
 - 啟動前述本機伺服器後，可直接開啟[開發版玩家頁](http://127.0.0.1:8765/src/) 或[開發版投影頁](http://127.0.0.1:8765/src/?stage=1)，修改後重新整理即可預覽。
 - 開發完成後執行 `python build.py` 更新發布版，再用 `python build.py --check` 確認發布版與來源一致。提交時一併更新來源、素材及產生的 `index.html`。
 
