@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020912">
+<meta name="description" content="跟一隻愛睡覺的樹懶比手速。同樣 20 秒，先徒手挑戰，再用 SnapBar 復仇！">
+<title>樹懶復仇戰 · AI Summit｜SnapBar</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="home" title="回到首頁" aria-label="SnapBar 首頁">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#64fbd0"/><path d="M23 8H12l-4 4v6h11v2H9v4h11l4-4v-6H13v-2h10Z" fill="#06201d"/></svg>
+      SnapBar
+    </button>
+    <span class="event">AI SUMMIT</span>
+    <button id="music" class="audio-control" aria-pressed="false" aria-label="背景音樂"></button>
+    <button id="sound" class="audio-control" aria-pressed="false" aria-label="音效"></button>
+  </header>
+  <main>
+        <section id="host" class="split hidden">
+      <div class="poster">
+        <div class="sloth" data-mood="peek" role="img" aria-label="樹懶偷看一眼"></div>
+        <h1>樹懶<em>復仇戰</em></h1>
+        <p>你，能贏一隻睡著的樹懶嗎？</p>
+      </div>
+      <div class="join">
+        <form id="qrForm">
+          <label for="gameUrl">輸入觀眾能開啟的遊戲網址</label>
+          <input type="url" placeholder="https://…" id="gameUrl" autocomplete="off" required>
+          <p id="qrMessage" role="status"></p>
+          <button class="btn">產生試玩 QR Code</button>
+        </form>
+        <div id="qrReady" hidden>
+          <h2>掃碼挑戰樹懶</h2>
+          <div id="qr" role="img" aria-label="遊戲網址 QR Code"></div>
+          <p>手機就能玩　•　全程約 1 分鐘</p>
+          <a id="gameLink" target="_blank" rel="noopener"></a>
+          <div class="options">
+            <button id="editUrl">更換網址</button>
+            <a id="saveQr" download="SnapBar-Race-QR.svg">下載 QR Code</a>
+          </div>
+        </div>
+        <button class="link" id="hostPlay">直接試玩 →</button>
+      </div>
+    </section>
+    <section id="intro" class="split">
+      <div class="intro-copy">
+        <div class="kicker">20 秒 <i>×</i> 2 回合</div>
+        <h1>樹懶<em>復仇戰</em></h1>
+        <p>訊息一則則來，幫忙查資料、找信、翻譯。</p>
+        <ol id="introRoute" class="route" aria-label="三種任務"></ol>
+        <p><em>20 秒</em>內做完越多件越好，比樹懶多就贏！</p>
+        <div class="launch">
+          <button class="btn" id="practiceBtn">開始挑戰 <span aria-hidden="true">→</span></button>
+          <small>共 2 回合 · 開始前會先教玩法</small>
+        </div>
+      </div>
+      <div class="hero" role="img" aria-label="樹懶趴在六鍵搖桿上打瞌睡"></div>
+    </section>
+
+    <section id="game" class="split hidden" aria-labelledby="mission">
+      <button id="reveal" aria-label="略過回合開場" hidden>
+        <i></i><span class="halo"></span><span id="storyRoute" class="route" aria-hidden="true"></span><i></i>
+      </button>
+      <h2 id="mission" class="round" aria-live="polite" aria-atomic="true">
+        <span class="round-tag">
+          <span id="badge"><span class="round-strip"><span id="chapterName"></span><span id="roundName"></span></span></span>
+          <span id="roundMode"></span>
+        </span>
+        <span id="sceneName"></span>
+      </h2>
+      <div class="rival">
+        <div class="sloth" id="gameSloth" data-mood="sleep" role="img"></div>
+        <div class="scoreboard">
+          <div id="bubble"></div>
+          <div class="lane"><span>樹懶</span><div class="track"><div id="slothRunner"></div></div><b id="rivalTime">0 件</b></div>
+          <div class="lane player"><span>你</span><div class="track"><div id="meRunner"></div></div><b id="meCount">0 件</b></div>
+        </div>
+      </div>
+      <div class="console">
+        <div class="guide" aria-live="polite" aria-atomic="true">
+          <b id="hintText"></b><small id="stepNo"></small><b id="time" aria-live="off">20.0</b>
+        </div>
+        <div id="timeBar" aria-hidden="true"><i></i></div>
+        <div id="stage" tabindex="-1" role="group" aria-label="任務操作區"></div>
+        <div class="caption" id="help"></div>
+      </div>
+    </section>
+
+    <section id="unlock" class="split hidden">
+      <div class="portrait">
+        <div class="sloth" id="unlockSloth" role="img"></div>
+        <div class="quote" id="quip"></div>
+      </div>
+      <div class="report">
+        <div class="kicker" id="unlockLabel"></div>
+        <h2 id="firstTitle"></h2>
+        <p id="firstScore"></p>
+        <div class="power">
+          <strong><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M14 1 3 14h8l-1 9 11-14h-8z"/></svg><span id="powerName"></span></strong>
+          <div class="shortcut">
+            <span class="long-way" aria-hidden="true">複製 → 切 App → 點搜尋框 → 貼上 → 搜尋</span>
+            <span class="fast-way"><b>SnapBar</b>　選字 → 搜尋</span>
+          </div>
+          <span id="skill">少了複製、切換和貼上，直接在選字旁點動作！</span>
+        </div>
+        <button class="btn" id="rematch"></button>
+      </div>
+    </section>
+
+    <section id="end" class="split hidden final-chapter">
+      <div class="portrait">
+        <div id="endSloth">
+          <div class="sloth" id="storySloth" role="img"></div>
+        </div>
+        <div class="chapter">
+          <div class="quote" id="lastWord"></div>
+          <strong id="finale"></strong>
+        </div>
+      </div>
+      <div class="report">
+        <div class="kicker" id="resultLabel"></div>
+        <h2 id="verdict"></h2>
+        <p id="margin"></p>
+        <div class="bars" id="bars"></div>
+        <div id="offer">
+          <div class="take">
+            <strong>把樹懶這招帶回 Windows</strong>
+            <button class="link" id="preview">▶ 看 3 秒示範</button>
+          </div>
+          <a class="btn" id="dlBtn" target="_blank" rel="noopener">到官網免費下載 SnapBar ↗</a>
+          <button class="btn hidden" id="shareBtn">把 Windows 版連結傳給自己</button>
+          <a class="link hidden" target="_blank" rel="noopener" id="visit">直接開啟 SnapBar 官網 ↗</a>
+          <div id="flash" role="status"></div>
+        </div>
+        <div class="options">
+          <button id="retry">再戰 SnapBar 回合</button>
+          <button id="againBtn">從頭重玩</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="confetti" aria-hidden="true"></div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <linearGradient id="snow" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#ffd9dc"/>
+    </linearGradient>
+    <linearGradient id="syrup" x2="0" y2="1">
+      <stop stop-color="#ff8090"/><stop offset="1" stop-color="#f03262"/>
+    </linearGradient>
+    <linearGradient id="dish" x2="0" y2="1">
+      <stop stop-color="#83f9de"/><stop offset="1" stop-color="#12bba9"/>
+    </linearGradient>
+    <symbol id="ice" viewBox="0 0 128 112">
+      <ellipse cx="65" cy="103" rx="36" ry="5" fill="#145684" opacity=".12"/>
+      <g stroke="#263458" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M18 68Q9 52 24 44Q23 30 38 29Q47 15 61 21Q75 14 87 26Q101 27 104 43Q117 48 110 68Z" fill="url(#snow)"/>
+        <path d="M25 44Q24 32 38 29Q47 15 61 21Q75 14 87 26Q101 28 103 44Q95 39 90 46C87 59 76 55 75 47C74 39 63 42 62 48L61 55C60 64 48 63 48 54L47 47Q45 41 38 44Q30 50 25 44Z" fill="url(#syrup)"/>
+        <path d="M53 88L49 102H80L75 88M18 66C21 101 107 103 111 66Z" fill="url(#dish)"/>
+        <rect x="12" y="61" width="104" height="10" rx="5" fill="#c3fff1"/>
+        <path d="M46 18C45 4 72 2 73 16Q73 24 62 32Q49 29 46 18Z" fill="url(#syrup)"/>
+        <path d="M50 12L46 5L57 8L62 2L65 8L74 9L67 15L58 12Z" fill="#63e29e" stroke-width="2.4"/>
+        <path d="M54 19l1 1m9 0 1 1M35 77q4 4 12 5" stroke="#fff"/>
+      </g>
+      <path d="M14 20L17 29L25 32L17 35L14 44L11 35L3 32L11 29ZM108 5L112 16L124 20L112 24L108 35L104 24L92 20L104 16Z" fill="#ffb333"/>
+    </symbol>
+    <symbol id="invite" viewBox="0 0 128 112">
+      <g stroke="#263458" stroke-width="3.5" stroke-linejoin="round">
+        <path d="M54 38H104Q120 38 120 54V74Q120 87 107 87L110 102L90 87H54Q39 87 39 72V53Q39 38 54 38Z" fill="url(#dish)"/>
+        <path d="M24 13H80Q98 13 98 30V53Q98 69 81 69H47L23 85L26 69Q8 69 8 53V30Q8 13 24 13Z" fill="#fff6dc"/>
+      </g>
+      <path d="M31 29V53M49 29V53M31 41H49M61 39V53M61 29V30M76 29V43M76 52V53" fill="none" stroke="#ef476a" stroke-width="7" stroke-linecap="round"/>
+      <path d="M109 3L112 12L121 15L112 18L109 27L106 18L97 15L106 12Z" fill="#ffb333"/>
+    </symbol>
+    <symbol id="ticket" viewBox="0 0 128 112">
+      <ellipse cx="65" cy="96" rx="44" ry="6" fill="#145684" opacity=".12"/>
+      <g transform="rotate(-10 64 56)" stroke="#263458" stroke-width="3.4" stroke-linejoin="round">
+        <path d="M15 24h98q7 0 7 7v14a11 11 0 0 0 0 22v14q0 7-7 7H15q-7 0-7-7V67a11 11 0 0 0 0-22V31q0-7 7-7Z" fill="#ffcd63"/>
+        <path d="M91 25v62" stroke-dasharray="5 5"/>
+        <rect x="26" y="34" width="55" height="44" rx="7" fill="#fff3d6" stroke-width="2"/>
+        <path d="M53 37l6 12 13 2-10 9 2 13-11-6-12 6 2-13-9-9 13-2Z" fill="#ff5377" stroke-width="2.6"/>
+      </g>
+      <path d="M98 3l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM16 12l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#ef4881"/>
+    </symbol>
+  </defs>
+</svg>
+<dialog id="demo">
+  <div class="take"><b>Windows 選字示範</b><button id="closeDemo" aria-label="關閉">✕</button></div>
+  <img width="560" height="256" id="frame" alt="在 Windows 反白文字後，用 SnapBar 搜尋">
+  <p>反白文字 → 按 <kbd>Ctrl + Alt + V</kbd> → 點「搜尋」</p>
+  <small>開啟自動顯示後就能省下快捷鍵。搜尋結果為示意。</small>
+  <button class="link" id="replay">↻ 再看一次</button>
+</dialog>
+
+<script src="vendor/qrcode-generator.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

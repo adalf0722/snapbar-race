@@ -70,7 +70,14 @@ AI Summit 現場互動遊戲。兩回合各 **20 秒**，先徒手查資料、�
 
 ## 部署與投影
 
-若要在本機預覽投影頁，可在專案根目錄執行以下指令。
+發布前先在專案根目錄執行打包指令，將開發版的 HTML、CSS、JavaScript、圖檔與 QR Code 函式庫整合到根目錄的 `index.html`。需要 Python 3，無需安裝額外套件。
+
+```powershell
+python build.py
+python build.py --check
+```
+
+若要在本機預覽發布版的投影頁，可在專案根目錄執行以下指令。
 
 ```powershell
 python -m http.server 8765 --bind 127.0.0.1
@@ -92,7 +99,28 @@ python -m http.server 8765 --bind 127.0.0.1
 
 ## 維護
 
-遊戲邏輯、樣式和素材都在 `index.html`。開發與驗證方式見 [AGENTS.md](./AGENTS.md)。調整規則後，請同步檢查教學、主持稿及本頁表格。
+開發版的程式與素材分開存放，根目錄的 `index.html` 由 `build.py` 自動產生。
+
+```text
+snapbar-race/
+├── src/
+│   ├── index.html
+│   ├── style.css
+│   ├── game.js
+│   └── vendor/
+│       └── qrcode-generator.min.js
+├── assets/
+│   └── images/
+├── build.py
+└── index.html
+```
+
+- 修改 [src/index.html](./src/index.html) 的畫面與教學、[src/style.css](./src/style.css) 的樣式，以及 [src/game.js](./src/game.js) 的遊戲邏輯。
+- 圖檔放在 [assets/images](./assets/images/)，在 HTML、CSS 或 JavaScript 中以引號包住 `../assets/images/檔名.webp` 引用，打包時會轉成內嵌資料。
+- 啟動前述本機伺服器後，可直接開啟[開發版玩家頁](http://127.0.0.1:8765/src/) 或[開發版投影頁](http://127.0.0.1:8765/src/?stage=1)，修改後重新整理即可預覽。
+- 開發完成後執行 `python build.py` 更新發布版，再用 `python build.py --check` 確認發布版與來源一致。提交時一併更新來源、素材及產生的 `index.html`。
+
+開發與驗證方式見 [AGENTS.md](./AGENTS.md)。調整規則後，請同步檢查教學、主持稿及本頁表格。下表的程式位置均位於 `src/game.js`。
 
 | 要調整的內容 | 程式位置 |
 |---|---|
@@ -103,4 +131,4 @@ python -m http.server 8765 --bind 127.0.0.1
 | 連擊、翻盤與勝利旋律 | `comboSound()`、`victorySound()` |
 | 投影與官網連結 | `openHost()`、`DOWNLOAD_URL` |
 
-遊戲內嵌樹懶主圖及六種表情，以及來自 SnapBar 官網的 Windows 擷取畫面與示意搜尋結果。投影用的 qrcode-generator 1.4.4 採 MIT 授權，授權文字附在程式碼中。
+圖檔包含樹懶主圖及六種表情，以及來自 SnapBar 官網的 Windows 擷取畫面與示意搜尋結果。投影用的 qrcode-generator 1.4.4 採 MIT 授權，授權文字保留在 `src/vendor/qrcode-generator.min.js`，打包後亦會保留。

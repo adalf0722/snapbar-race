@@ -4,21 +4,21 @@
 
 ## 開始工作
 
-- 先讀 [README.md](./README.md) 了解玩法、主持流程、計分與部署，再對照 [index.html](./index.html) 的實作。指令和路徑均以本目錄為基準。
-- 直接開啟 `index.html` 可離線遊玩。需要 HTTP 預覽時，在專案根目錄執行下列指令。
+- 先讀 [README.md](./README.md) 了解玩法、主持流程、計分與部署，再對照 [src/index.html](./src/index.html)、[src/style.css](./src/style.css) 和 [src/game.js](./src/game.js) 的實作。指令和路徑均以本目錄為基準。
+- 直接開啟根目錄的 `index.html` 可離線遊玩。需要 HTTP 預覽開發版或發布版時，在專案根目錄執行下列指令。
 
   ```sh
   python -m http.server 8765 --bind 127.0.0.1
   ```
 
-- [玩家頁](http://127.0.0.1:8765/) 和 [投影頁](http://127.0.0.1:8765/?stage=1) 僅供本機測試。正式部署只需要 `index.html`，無需 SnapBar 桌面版原始碼、建置工具或後端。
+- [開發版玩家頁](http://127.0.0.1:8765/src/) 和 [開發版投影頁](http://127.0.0.1:8765/src/?stage=1) 可直接預覽原始碼。[發布版玩家頁](http://127.0.0.1:8765/) 和 [發布版投影頁](http://127.0.0.1:8765/?stage=1) 用於驗證打包結果。正式部署只需要根目錄的 `index.html`，無需 SnapBar 桌面版原始碼、建置工具或後端。
 
 ## 修改原則
 
-- 維持單檔、離線可玩的特性。沿用原生 HTML、CSS、JavaScript 和 Web Audio。避免加入執行時依賴的 CDN、外部字型或素材請求。
+- 開發版使用 `src/` 的 HTML、CSS、JavaScript、`src/vendor/` 的第三方函式庫及 `assets/images/` 的圖片。維持發布版單檔、離線可玩的特性，沿用原生 HTML、CSS、JavaScript 和 Web Audio。避免加入執行時依賴的 CDN、外部字型或素材請求。
 - 使用臺灣繁體中文撰寫介面、教學和文件。沿用既有程式碼的兩格縮排及命名風格。檔案使用 UTF-8 無 BOM，修改中文 Markdown 後以 UTF-8 讀回確認。
-- 優先做局部修改。檔內有長行的內嵌圖片和 QR Code 函式庫，避免整份重新格式化。保留第三方授權文字。
-- 題庫與步驟從 `POOLS`、`FLOW`、`POPS` 修改。調整時間或難度時，一起檢查 `ROUND_MS`、`PACE`、`winTarget`。連擊與稱號分別看 `milestones`、`celebrate()` 和 `rankFor()`。
+- 優先在 `src/` 與 `assets/` 做局部修改。圖片引用使用帶引號的 `../assets/images/檔名.webp` 路徑，打包時會內嵌。根目錄 `index.html` 為自動產生的發布版，請透過 `python build.py` 更新。避免整份重新格式化，保留第三方授權文字。
+- 題庫與步驟從 `src/game.js` 的 `POOLS`、`FLOW`、`POPS` 修改。調整時間或難度時，一起檢查 `ROUND_MS`、`PACE`、`winTarget`。連擊與稱號分別看 `milestones`、`celebrate()` 和 `rankFor()`。
 - 規則、操作、聲音或部署方式有變時，同步更新遊戲教學與 README 的相關段落。保持主持稿、按鈕名稱和實際流程一致。
 
 ## 需要保留的行為
@@ -32,10 +32,13 @@
 
 ## 驗證變更
 
-依改動範圍選擇下列檢查。遊戲目前沒有套件安裝步驟或專用測試指令。
+修改來源或素材後，在專案根目錄執行 `python build.py`，再執行 `python build.py --check` 確認發布版與來源一致。提交時一併更新來源、素材及產生的 `index.html`。打包只需 Python 3，無需額外套件。
+
+依改動範圍選擇下列檢查。
 
 | 改動 | 驗證方式 |
 |---|---|
+| 打包與資源 | 確認 `python build.py --check` 通過，開發版可載入 CSS、JavaScript 與圖檔，根目錄 `index.html` 離線時可載入所有素材及產生 QR Code。 |
 | 遊戲流程 | 從首頁玩完兩回合。確認第一步才計時、切換分頁可暫停及恢復、結算與兩種重賽皆正常。 |
 | 計分與連擊 | 測試平手、徒手回合未完成任何一題、失誤後翻盤和連擊門檻。確認再戰第二回合會保留徒手成績。 |
 | 版面與輸入 | 檢查 320 × 568、390 × 844、手機橫向和桌面投影。確認訊息、工具列及按鈕沒有被特效遮住，Tab 可選按鈕，連按 Enter 無法自動答題。 |
