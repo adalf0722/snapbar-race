@@ -602,6 +602,7 @@ function show(id, focusId) {
 // 用實際排版位置計算位移，手機橫向時也會落在右側任務列。
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let entrance = [];
+let entranceSize;
 function focusRound() {
   // 教學可直接開始。答題時只聚焦操作區，讓玩家自行用 Tab 選擇按鈕。
   (briefing ? targetBtn('start') : $('stage')).focus({preventScroll:true});
@@ -620,7 +621,8 @@ function closeEntrance(ready = true) {
   if (ready) focusRound();
 }
 function announceRound() {
-  if (reducedMotion.matches || !$('badge').animate) return focusRound();
+  if (!$('badge').animate) return focusRound();
+  const still = reducedMotion.matches;
   locked = true;
   $('stage').inert = true;
   $('game').classList.add('announcing');
@@ -630,6 +632,7 @@ function announceRound() {
   cover.hidden = false;
   cover.focus({preventScroll:true});
   const {width, height} = cover.getBoundingClientRect();
+  entranceSize = {width,height};
   const badge = $('badge').getBoundingClientRect();
   const goal = $('sceneName').getBoundingClientRect();
   const zoomBadge = Math.min(width*.80/badge.width, height*.25/badge.height);
@@ -640,12 +643,13 @@ function announceRound() {
   // 依放大後的關卡標題留白定位，橫放手機也能看清整條路線。
   const badgeTop = badgeY - badge.height*zoomBadge/2;
   route.style.top = badgeTop*(height>width ? .64 : .5)+'px';
-  const timing = {duration:2100,fill:'both'};
+  const timing = {duration:still ? 1400 : 2100,fill:'both'};
   function fly(el, rect, y, scale, isBadge) {
     const dx = width/2 - rect.left - rect.width/2;
     const dy = y - rect.top - rect.height/2;
     const pose = (x,zoom) => 'translate('+ (dx+x) +'px,'+dy+'px) rotate('+
       (isBadge ? -3 : 0)+'deg) scale('+scale*zoom+')';
+    if (still) return el.animate({transform:[pose(0,1),pose(0,1)],opacity:[1,1]},timing);
     const start = {opacity:0,transform:pose(isBadge ? -width*.18 : width*.14,.75)};
     return el.animate([
       {...start,offset:0},
@@ -661,16 +665,26 @@ function announceRound() {
   entrance = [
     fly($('badge'),badge,badgeY,zoomBadge,true),
     fly($('sceneName'),goal,goalY,zoomGoal,false),
-    route.animate([{opacity:1,offset:.6},{opacity:0,offset:.69}],timing),
-    $('roundMode').animate([{opacity:0,offset:0},{opacity:0,offset:.89},{opacity:1,offset:1}],timing),
-    cover.animate([{opacity:1,offset:.87},{opacity:0,offset:1}],timing)
+    route.animate(still ? {opacity:[1,1]} : [{opacity:1,offset:.6},{opacity:0,offset:.69}],timing),
+    $('roundMode').animate(still ? {opacity:[0,0]} : [{opacity:0,offset:0},{opacity:0,offset:.89},{opacity:1,offset:1}],timing),
+    cover.animate(still ? {opacity:[1,1]} : [{opacity:1,offset:.87},{opacity:0,offset:1}],timing)
   ];
   entrance[0].onfinish = () => closeEntrance();
 }
 $('reveal').onclick = () => closeEntrance();
 $('reveal').onkeydown = event => { if (event.key === 'Escape') closeEntrance(); };
-window.addEventListener('resize', () => closeEntrance());
-reducedMotion.addEventListener('change', () => closeEntrance());
+function refreshEntrance() {
+  if (!entrance.length) return;
+  // 手機網址列收合或旋轉時重新計算進場位置，避免開場被直接略過。
+  closeEntrance(false);
+  announceRound();
+}
+window.addEventListener('resize', () => {
+  if (!entrance.length) return;
+  const {width,height} = $('reveal').getBoundingClientRect();
+  if (width!==entranceSize.width || height!==entranceSize.height) refreshEntrance();
+});
+reducedMotion.addEventListener('change', refreshEntrance);
 
 function stopClock() {
   closeEntrance(false);
