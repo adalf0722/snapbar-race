@@ -333,7 +333,7 @@
   .bars { margin:22px 0 0; display:grid; gap:13px; font-size:15px; }
   .bars b { float:right; font-variant-numeric:tabular-nums; }
   .bar { height:9px; margin-top:6px; background:var(--gold); border-radius:10px; min-width:5px; transform-origin:left; animation:extend .65s ease-out; }
-  .bars div:nth-child(2) .bar { background:var(--mint); }
+  .bars > div:last-child .bar { background:var(--mint); }
   @keyframes extend { from { transform:scaleX(0); } }
   #taps { text-align:left; }
   .take { justify-content:space-between; margin-top:18px; gap:4px; }
@@ -945,6 +945,74 @@
   #verdict span:first-child b { color:var(--gold); }
   #verdict span + span b { color:var(--mint); }
   #intro .launch small { color:#b7ccdc; }
+  #intro .launch { display:grid; grid-template-columns:1fr; gap:10px; }
+  #intro #practiceBtn { width:100%; justify-content:space-between; gap:4px; padding-inline:16px; }
+  #practiceBtn small { font-size:13px; color:#125140 !important; }
+  .solos,.board-tabs { display:flex; gap:8px; }
+  .solos button,.board-tabs button {
+    flex:1; background:#102639; border:1px solid #345366; border-radius:12px;
+    font-weight:700; min-height:46px; font-size:15px;
+  }
+  .solos button:hover,.board-tabs button[aria-pressed=true] { background:#18443f; border-color:var(--mint); color:var(--mint); }
+  .board-tabs { margin:0 0 10px; }
+  #introBoard { grid-template-columns:auto 1fr; align-items:center; column-gap:8px; }
+  #introBoard span { text-align:right; font-size:13px; }
+  #introBoard small { grid-column:1/-1; }
+  #myBests,#manualBoard { color:var(--mint); font-size:14px; }
+  #manualBoard { justify-self:start; min-height:34px; }
+  #retryManual { color:var(--mint); }
+  @media (orientation:portrait) {
+    #unlock .sloth { width:min(48%,23svh); }
+  }
+  @media (orientation:portrait) and (max-height:740px) {
+    #unlock { gap:6px; }
+    #unlock .portrait { display:flex; gap:10px; align-items:center; justify-content:center; }
+    #unlock .sloth { width:12svh; flex:none; }
+    #unlock .quote { max-width:65%; font-size:13px; }
+    #unlock .power { padding:6px; margin:8px 0; }
+    #unlock .power strong { display:none; }
+    #unlock .shortcut { margin:2px 0; }
+    #unlock .race-board { padding:6px 9px; gap:0; font-size:13px; }
+    #unlock .btn { min-height:44px; padding:8px; }
+    #unlock .options { margin-top:0; }
+    #unlock h2 { font-size:25px; }
+  }
+  #introBoard .leaders { grid-column:1/-1; text-align:left; color:#ffcf78; }
+  @media (max-height:680px) { #introBoard .leaders { display:none; } }
+  #hostBoard { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:14px; font-size:clamp(15px,1.5vw,23px); }
+  #hostBoard[hidden] { display:none; }
+  #hostBoard .stat { grid-column:1/-1; text-align:center; color:#ffcf78; border-bottom:1px solid #345064; padding-bottom:10px; }
+  .lane-list { display:grid; gap:6px; align-content:start; min-width:0; }
+  .lane-list .race-row { grid-template-columns:2.1em 1fr auto; gap:3px; }
+  .lane-list .race-row span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+  .lane-list:first-of-type strong { color:#ffbb8b; }
+  @media (min-width:850px) {
+    #host { grid-template-columns:1.65fr 1fr; padding-inline:0; gap:3%; }
+    #host .poster:has(#hostBoard:not([hidden])) .sloth { width:min(25%,19svh); }
+    #host .poster h1 { font-size:clamp(38px,6svh,62px); margin:6px 0; }
+  }
+  @media (max-width:849px) {
+    #hostBoard { grid-template-columns:1fr; font-size:16px; }
+    #intro .hero { height:clamp(82px,calc(100svh - 600px),30svh); }
+  }
+  @media (max-width:420px) {
+    #introBoard { padding:8px; }
+    #introBoard span { font-size:12px; }
+    #intro #practiceBtn { padding-inline:10px; font-size:17px; }
+    .solos button,#practiceBtn small { font-size:13px; }
+  }
+  @media (max-height:680px) {
+    #intro .launch { gap:6px; }
+    #intro .solos button { min-height:38px; }
+    #intro #practiceBtn { min-height:44px; }
+    #intro .intro-copy>p:first-of-type { display:none; }
+    #introRoute { margin:6px 0; }
+  }
+  @media (orientation:landscape) and (max-height:480px) {
+    #intro .hero { height:55svh; }
+    #intro .intro-copy>p { display:none; }
+    #introBoard { margin-top:5px; }
+  }
   @media(max-width:740px) and (orientation:portrait), (max-width:479px), (max-aspect-ratio:4/5) {
     #time { font-size:17px; min-width:3.3em; }
     .feed .msg { font-size:18px; }

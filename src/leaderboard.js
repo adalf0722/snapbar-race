@@ -1,5 +1,5 @@
 const leaderboard = (() => {
-  const endpoint = 'https://kxihqwesznhpqbfxbewq.supabase.co/rest/v1/rpc/snapbar_board_v2';
+  const endpoint = 'https://kxihqwesznhpqbfxbewq.supabase.co/rest/v1/rpc/snapbar_race';
   const apikey = 'sb_publishable_DH4l5O7hg8FF-7EYiazXsw_JQHm_w2f';
   const el = id => document.getElementById(id);
   const eventOf = url => {
@@ -7,10 +7,10 @@ const leaderboard = (() => {
     return /^[a-z0-9_-]{1,32}$/.test(event || '') ? event : 'summit';
   };
   const room = eventOf(new URL(location.href));
-  const storageKey = 'snapbar.v1.' + room;
+  const storageKey = 'snapbar.dual.' + room;
   const offline = location.protocol === 'file:';
   const compare = (a,b) => b.count-a.count || a.misses-b.misses || a.ms-b.ms;
-  let profile, page, timer, request, rows = [], connected = false, loaded = false;
+  let profile, page, timer, request, boards = {}, selected = 'snap', connected = false, loaded = false;
   let hostRoom = room, hostReady = false, recordText = '', recordTimer;
   try { profile = JSON.parse(localStorage.getItem(storageKey)); } catch {}
   if (!profile?.token) {
@@ -31,110 +31,149 @@ const leaderboard = (() => {
     parent.append(node);
     return node;
   }
-  function list(box,limit,detail=false) {
+  const labels = {manual:'徒手',snap:'SnapBar',gain:'效率提升'};
+  const modes = ['manual','snap'];
+  const pages = ['intro','host','unlock','end'];
+  const best = kind => profile[kind]?.best;
+  const score = kind => best(kind) ? best(kind).count+' 件' : '未挑戰';
+  function comparison() {
+    const m = best('manual')?.count, s = best('snap')?.count;
+    return '徒手 '+score('manual')+' · SnapBar '+score('snap')+
+      (m && s ? ' · '+(s-m>0 ? '+' : '')+(s-m)+' 件' : '');
+  }
+  function list(box,kind,limit,detail=false) {
+    const rows = boards[kind] || [];
     box.replaceChildren();
-    line(box,'strong',recordText && page==='host' ? recordText :
-      '🏆 全場手速榜' + (connected ? ' · '+rows.length+' 人' : ''));
+    line(box,'strong',labels[kind]+'榜'+(connected ? ' · '+rows.length+' 人' : ''));
     if (!connected || !rows.length) {
       line(box,'span',offline ? '離線試玩，僅記錄個人最佳' : !loaded ? '連線中…' :
-        !connected ? '暫時離線，連線後自動同步' : '誰會是第一位上榜的快手？');
+        !connected ? '暫時離線，連線後自動同步' : kind==='gain' ? '兩種挑戰各完成至少一件就能上榜' : '等你搶下第一名！');
       return;
     }
     for (const item of rows.slice(0,limit)) {
-      const row = line(box,'span','',item.mine ? 'race-row mine' : 'race-row');
-      line(row,'b',['🥇','🥈','🥉'][item.rank-1] || '#'+item.rank);
-      line(row,'span',item.name+(item.mine ? '（你）' : ''));
-      line(row,'b',item.count+' 件');
-      if (detail) line(row,'small','失誤 '+item.misses+' 次'+(item.count ? ' · 最後一件 '+(item.ms/1000).toFixed(3)+' 秒' : ''));
+      const row = line(box,'span','',item.mine && page!=='host' ? 'race-row mine' : 'race-row');
+      line(row,'b',['🥇','🥈','🥉'][item.place-1] || '#'+item.place);
+      line(row,'span',item.nickname+(item.mine && page!=='host' ? '（你）' : ''));
+      line(row,'b',(kind==='gain' && item.pieces>0 ? '+' : '')+item.pieces+' 件');
+      if (detail) line(row,'small',kind==='gain' ? '徒手 '+item.manual+' → SnapBar '+item.snap+' 件' :
+        '失誤 '+item.mistakes+' 次'+(item.pieces ? ' · 最後一件 '+(item.last_ms/1000).toFixed(3)+' 秒' : ''));
     }
   }
-  function render() {
-    const best = profile.best;
-    if (page==='host') {
-      el('hostBoard').hidden = !hostReady || offline;
-      list(el('hostBoard'),5);
-      return;
+  function projection() {
+    const panel = el('hostBoard');
+    panel.hidden = !hostReady || offline;
+    panel.replaceChildren();
+    if (panel.hidden) return;
+    const pairs = boards.gain || [];
+    const sum = k=>pairs.reduce((n,r)=>n+r[k],0);
+    const stat = pairs.length ? 'SnapBar 完成量是徒手的 '+(sum('snap')/sum('manual')).toFixed(2)+' 倍 · '+pairs.length+' 人雙榜' :
+      '兩種挑戰各完成一件，解鎖效率比較';
+    line(panel,'strong',recordText || (connected ? stat : '全場手速挑戰'),'stat');
+    for (const kind of modes) list(line(panel,'div','','lane-list'),kind,5);
+  }
+  function result(kind) {
+    const manual = kind==='manual';
+    const rows = boards[kind] || [];
+    const mine = connected && rows.find(r=>r.mine);
+    let message = offline ? '離線試玩' : !best(kind) ? '此榜已重設，請再挑戰一次' : '等待同步';
+    let retry = manual ? '再戰徒手' : '再戰 SnapBar 回合';
+    if (mine) {
+      const behind = rows.filter(r=>r.place>mine.place).length;
+      message = labels[kind]+'榜第 '+mine.place+' 名 / '+rows.length+' 人';
+      if (rows.length>1) message += ' · 超越 '+Math.floor(100*behind/(rows.length-1))+'% 的對手';
+      if (mine.place>1) {
+        const target = mine.place>10 ? 10 : mine.place>3 ? 3 : 1;
+        const goal = target===10 ? '前十' : target===3 ? '前三' : '第一名';
+        message += '｜再多 '+(rows[target-1].pieces-mine.pieces+1)+' 件拚'+goal;
+        retry = '再戰'+labels[kind]+'，拚'+goal;
+      }
     }
+    const gain = connected && boards.gain?.find(r=>r.mine);
+    if (gain) message += ' · 效率榜第 '+gain.place+' 名';
+    el(manual ? 'manualPersonal' : 'personal').textContent = '最佳｜'+comparison();
+    el(manual ? 'manualStanding' : 'standing').textContent = message;
+    el(manual ? 'retryManual' : 'retry').textContent = retry;
+  }
+  function render() {
+    if (page==='host') return projection();
     if (page==='intro') {
       const intro = el('introBoard');
-      list(intro,3);
-      line(intro,'small',(best ? '最佳 '+best.count+' 件' : '你能排第幾？')+
-        (offline ? '' : ' · 公開暱稱 '+profile.name+' · 改名 ›'));
-    }
-    if (page==='end') {
-      const mine = connected && rows.find(r=>r.mine);
-      let message = offline ? '離線試玩' : '等待同步';
-      let retry = '再戰 SnapBar 回合';
-      if (mine) {
-        const behind = rows.filter(r=>r.rank>mine.rank).length;
-        message = '全場第 '+mine.rank+' 名 / '+rows.length+' 人';
-        if (rows.length>1) message += ' · 超越 '+Math.floor(100*behind/(rows.length-1))+'% 的對手';
-        if (mine.rank>1) {
-          const target = mine.rank>10 ? 10 : mine.rank>3 ? 3 : 1;
-          const goal = target===10 ? '前十' : target===3 ? '前三' : '第一名';
-          message += '｜再多 '+(rows[target-1].count-mine.count+1)+' 件就能拿下'+goal;
-          retry = '再戰 SnapBar，拚'+goal;
-        }
+      intro.replaceChildren();
+      line(intro,'strong','🏆 全場排行榜　›');
+      line(intro,'span',best('snap') || best('manual') ? comparison() :
+        connected ? '徒手 '+(boards.manual?.length || 0)+' 人 · SnapBar '+(boards.snap?.length || 0)+' 人' : '你的手速能排第幾？');
+      if (connected && (boards.manual || boards.snap)) {
+        line(intro,'span','🏅 領先成績　'+modes.map(k=>labels[k]+' '+(boards[k] ? boards[k][0].pieces+' 件' : '待挑戰')).join(' · '),'leaders');
       }
-      el('standing').textContent = message;
-      el('retry').textContent = retry;
+      line(intro,'small',offline ? '僅記本機' : '公開暱稱 '+profile.name+' · 改名');
     }
-    if (el('boardDialog').open) list(el('fullBoard'),rows.length,true);
+    if (page==='unlock' || page==='end') result(page==='unlock' ? 'manual' : 'snap');
+    if (el('boardDialog').open) {
+      for (const btn of el('boardTabs').children) btn.setAttribute('aria-pressed',btn.dataset.board===selected);
+      el('boardRules').textContent = selected==='gain' ? '兩種最佳成績都至少一件才上榜。用 SnapBar 最佳件數減徒手最佳件數，同差值並列。' :
+        '同件數先比失誤少，再比最後一件完成得早。';
+      el('myBests').textContent = '個人最佳｜'+comparison();
+      list(el('fullBoard'),selected,Infinity,true);
+    }
   }
 
   async function refresh() {
     clearTimeout(timer);
+    if (offline || document.hidden || !pages.includes(page) || (page==='host' && !hostReady)) return;
     request?.abort();
-    if (offline || document.hidden || !['intro','host','end'].includes(page) ||
-        (page==='host' && !hostReady)) return;
     const controller = request = new AbortController();
     const timeout = setTimeout(()=>controller.abort(),7000);
-    const entry = page!=='host' && profile.pending ? {...profile.best,name:profile.name} : null;
+    const host = page==='host';
+    const entries = {};
+    for (const kind of modes) {
+      const state = profile[kind];
+      if (!host && state?.pending) entries[kind] = {...state.best,name:profile.name,revision:state.revision || ''};
+    }
     try {
       const res = await fetch(endpoint,{
         method:'POST', headers:{apikey,'Content-Type':'application/json'},
-        body:JSON.stringify({room:page==='host' ? hostRoom : room,token:profile.token,entry,
-          revision:profile.revision || ''}),
+        body:JSON.stringify({room:host ? hostRoom : room,token:profile.token,entries}),
         signal:controller.signal
       });
       if (!res.ok) throw Error();
-      const {rows:data,revision} = await res.json();
+      const {boards:data,versions} = await res.json();
       if (request!==controller) return;
-      if (page!=='host' && revision!==(profile.revision || '')) {
-        profile.revision = revision;
-        profile.pending = false;
-        delete profile.best;
-        save();
-        if (page==='end') el('personal').textContent = '榜單已重設，請再挑戰一次';
+      for (const kind of modes) {
+        const rows = data[kind] || [];
+        if (host) {
+          const prev = boards[kind]?.[0], first = rows[0];
+          if (prev && first && (first.pieces>prev.pieces || (first.pieces===prev.pieces &&
+              (first.mistakes<prev.mistakes || (first.mistakes===prev.mistakes && first.last_ms<prev.last_ms))))) {
+            recordText = '👑 '+first.nickname+' 刷新'+labels[kind]+'榜紀錄！';
+            confetti();
+            clearTimeout(recordTimer);
+            recordTimer = setTimeout(()=>{ recordText=''; render(); },5000);
+          } else if (prev && !first) recordText = '';
+          continue;
+        }
+        const state = profile[kind] ||= {};
+        if (versions[kind] !== (state.revision || '')) {
+          state.revision = versions[kind];
+          state.pending = false;
+          delete state.best;
+        }
+        const mine = rows.find(r=>r.mine);
+        if (mine) {
+          const score = {count:mine.pieces,misses:mine.mistakes,ms:mine.last_ms};
+          if (!state.best || compare(score,state.best)<=0) {
+            state.best = score;
+            if (entries[kind]) state.pending = false;
+          }
+        }
       }
-      const previous = rows[0];
-      data.forEach((item,i)=>{
-        item.rank = i && !compare(item,data[i-1]) ? data[i-1].rank : i+1;
-      });
-      rows = data;
+      if (!host) save();
+      boards = data;
       connected = true;
-      const mine = page!=='host' && rows.find(r=>r.mine);
-      if (mine && (!profile.best || compare(mine,profile.best)<0)) {
-        profile.best = {count:mine.count,misses:mine.misses,ms:mine.ms};
-        profile.name = mine.name;
-        save();
-      }
-      if (entry && mine) {
-        profile.pending = false;
-        save();
-      }
-      if (page==='host' && recordText && (!rows[0] || rows[0].name!==previous?.name)) recordText = '';
-      if (page==='host' && previous && rows[0] && compare(rows[0],previous)<0) {
-        recordText = '👑 '+rows[0].name+' 刷新全場紀錄！';
-        confetti();
-        clearTimeout(recordTimer);
-        recordTimer = setTimeout(()=>{ recordText=''; render(); },5000);
-      }
     } catch {
       if (request===controller) connected = false;
     } finally {
       clearTimeout(timeout);
-      if (request===controller && !document.hidden && ['intro','host','end'].includes(page)) {
+      if (request===controller && !document.hidden && pages.includes(page)) {
         loaded = true;
         render();
         timer = setTimeout(refresh,page==='host' ? 3000 : 10000);
@@ -142,9 +181,9 @@ const leaderboard = (() => {
     }
   }
   function screen(id) {
-    if (id==='game' && page==='intro' && !profile.best) {
-      // 保留首頁的首次查詢，讓快速開始的玩家也能取得清榜後的版本。
-      clearTimeout(timer);
+    clearTimeout(timer);
+    if (id==='game' && page!=='host') {
+      // 讓剛送出的上一局成績完成同步，遊戲中不輪詢。
       page = id;
       return;
     }
@@ -154,7 +193,7 @@ const leaderboard = (() => {
     clearTimeout(recordTimer);
     recordText = '';
     if (page==='host' || page==='intro') {
-      rows = [];
+      boards = {};
       connected = loaded = hostReady = false;
     }
     render();
@@ -162,25 +201,33 @@ const leaderboard = (() => {
   }
   function host(url) {
     hostRoom = eventOf(url);
-    rows = [];
+    boards = {};
     connected = loaded = false;
+    recordText = '';
     hostReady = true;
     render();
     refresh();
   }
-  function finish(count,misses,ms) {
+  function finish(kind,count,misses,ms) {
     const score = {count,misses,ms};
-    const improved = profile.best && compare(score,profile.best)<0;
-    if (!profile.best || improved) {
-      profile.best = score;
-      profile.pending = !offline;
+    const state = profile[kind] ||= {};
+    const improved = state.best && compare(score,state.best)<0;
+    if (!state.best || improved) {
+      state.best = score;
+      state.pending = !offline;
       save();
     }
-    el('personal').textContent = (improved ? '🎉 刷新紀錄！' : '')+
-      '個人最佳 '+profile.best.count+' 件'+(count ? ' · 本局平均 '+(20/count).toFixed(2)+' 秒／件' : '');
+    el(kind==='manual' ? 'manualPace' : 'snapPace').textContent =
+      (improved ? '🎉 刷新紀錄！' : '')+(count ? '本局平均 '+(20/count).toFixed(2)+' 秒／件' : '本局未完成任務');
     connected = false;
   }
-  el('introBoard').onclick = el('viewBoard').onclick = () => {
+  for (const btn of el('boardTabs').children) btn.onclick = ()=>{
+    selected = btn.dataset.board;
+    el('fullBoard').scrollTop = 0;
+    render();
+  };
+  el('manualBoard').onclick = el('introBoard').onclick = el('viewBoard').onclick = () => {
+    selected = page==='unlock' ? 'manual' : 'snap';
     el('nickname').value = profile.name;
     el('boardDialog').showModal();
     render();
@@ -195,7 +242,7 @@ const leaderboard = (() => {
       return;
     }
     profile.name = name;
-    profile.pending = !!profile.best && !offline;
+    for (const kind of modes) if (best(kind)) profile[kind].pending = !offline;
     save();
     el('nameStatus').textContent = '已在本機儲存暱稱。';
     render();

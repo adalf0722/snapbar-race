@@ -34,19 +34,29 @@
         <div class="bar"><a id="play" target="_blank" rel="noopener">玩家頁 ↗</a><a id="stage" target="_blank" rel="noopener">投影與 QR Code ↗</a></div>
       </div>
       <div class="panel">
+        <div class="bar" id="modes">
+          <button data-kind="manual">徒手</button>
+          <button data-kind="snap">SnapBar</button>
+          <button data-kind="gain">效率提升</button>
+        </div>
         <div class="bar">
           <input id="search" type="search" placeholder="搜尋暱稱" aria-label="搜尋暱稱">
-          <button id="clear" class="danger">清空本場排行榜</button>
+          <button id="clear" class="danger">清空此榜</button>
         </div>
-        <p>點欄名可排序。平均秒數為 20 秒除以完成件數，請核對成績再刪除。</p>
+        <p id="info"></p>
         <div class="scroll">
-          <table>
+          <table id="runs">
             <thead><tr><th><button data-sort="place">名次</button></th><th>暱稱</th><th><button data-sort="pieces">件數</button></th><th>秒／件</th><th><button data-sort="mistakes">失誤</button></th><th><button data-sort="last_ms">最後一件</button></th><th>操作</th></tr></thead>
             <tbody id="scores"></tbody>
+          </table>
+          <table id="gains" hidden>
+            <thead><tr><th>名次</th><th>暱稱</th><th>差值</th><th>徒手</th><th>SnapBar</th></tr></thead>
+            <tbody id="pairs"></tbody>
           </table>
         </div>
         <p id="empty"></p>
       </div>
+      <div class="bar reset-all"><p>重開整場比賽，保留場次網址</p><button id="clearAll" class="danger">清空本場兩個模式</button></div>
     </section>
   </main>
   <dialog id="confirm">

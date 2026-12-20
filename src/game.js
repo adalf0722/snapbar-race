@@ -546,13 +546,13 @@ function updateCombo() {
 }
 function celebrate() {
   const milestone = milestones.find(m=>m.at===combo);
-  const personal = me===record.manual.me+1;
+  const personal = record.manual && me===record.manual.me+1;
   const won = me===winTarget;
   if (milestone?.effect) $('game').classList.add(milestone.effect);
   if (combo===FEVER_AT) setFever(true);
   if (won) $('game').classList.add('clinched');
   // 件數和連擊分開判定。兩者同時達標時，橫幅顯示成績，樹懶回應連擊。
-  const headline = won ? (record.manual.me>record.manual.sloth ? '🏆 兩戰全勝！' : '🏆 復仇成功！') :
+  const headline = won ? (!record.manual ? '🏆 贏過樹懶！' : record.manual.me>record.manual.sloth ? '🏆 兩戰全勝！' : '🏆 復仇成功！') :
     personal ? '⚡ 已超越徒手成績！' : milestone?.title;
   const line = milestone?.line || (won ? '追不上了！你繼續！' : personal ? '這麼快就破紀錄了？' :
     me===sloth+1 && sloth && !reactionUntil ? '咦？你超車了！' : '');
@@ -577,16 +577,17 @@ let lastCompletedMs;
 let popAt, popOpen, popSeen, popNo = 0, slothNext, slothPressed, lastBeep;
 let running = false, startTime, pauseAt, frameId, settle, idleTimer, penaltyTimer, locked;
 const record = {};
+let classic = true;
 // 每回合第一次進場先看玩法，重玩時不再打斷。
 let briefing = false;
 const briefed = {};
 const BRIEF = {
-  manual: { title:'ROUND 1 玩法 · 徒手操作', rows:[
+  manual: { title:'玩法 · 徒手操作', rows:[
     '點訊息裡的 <span class="demo-word">橘色文字</span>',
     '<b>照畫面上方的提示</b>一步步點：<span class="demo-pill">複製</span> › <span class="demo-pill">切 App</span> › <span class="demo-pill">貼上</span>，做完算 1 件',
-    '跳出通知時，要<b>先關掉</b>才能繼續',
+    '先關掉通知才能繼續。做完 6 件就贏，結束可再戰或換模式。',
   ]},
-  snap: { title:'ROUND 2 玩法 · 用 SnapBar', rows:[
+  snap: { title:'玩法 · 用 SnapBar', rows:[
     '每題先點 <span class="demo-word">橘色文字</span> 模擬反白，工具列就會出現',
     '<b>看訊息內容，選對動作</b><div class="map"><span>問問題 → <i class="demo-pill">搜尋</i></span><span>提到信 → <i class="demo-pill">找信</i></span><span>外文 → <i class="demo-pill">翻譯</i></span></div>',
     '🔥 連對 '+FEVER_AT+' 題進入<b>狂熱模式</b>，連對 10 題讓樹懶舉白旗！以完成件數排名。',
@@ -595,7 +596,8 @@ const BRIEF = {
 function brief() {
   briefing = true;
   const {title,rows} = BRIEF[mode];
-  $('stage').innerHTML = '<div class="brief"><h3>'+title+'</h3><ol>'+rows.map(row=>'<li><div>'+row+'</div></li>').join('')+
+  const prefix = classic ? $('roundName').textContent+' ' : '';
+  $('stage').innerHTML = '<div class="brief"><h3>'+prefix+title+'</h3><ol>'+rows.map(row=>'<li><div>'+row+'</div></li>').join('')+
     '</ol><button class="btn" data-id="start">知道了，開始 <span aria-hidden="true">→</span></button></div>';
   $('hintText').textContent = '先看玩法';
   $('stepNo').innerHTML = '';
@@ -768,8 +770,8 @@ function begin(nextMode) {
   slothNext = PACE[mode].every;
   $('game').classList.toggle('revenge',second);
   $('chapterName').textContent = '20 秒';
-  $('roundName').textContent = second ? 'ROUND 2' : 'ROUND 1';
-  $('roundMode').textContent = second ? 'SnapBar 復仇' : '徒手挑戰';
+  $('roundName').textContent = classic ? (second ? 'ROUND 2' : 'ROUND 1') : '單挑';
+  $('roundMode').textContent = second ? (classic ? 'SnapBar 復仇' : 'SnapBar 挑戰') : '徒手挑戰';
   $('sceneName').innerHTML = second ? '這次<em>贏過樹懶</em>！' : '能做完<em>幾件事</em>？';
   $('time').textContent = (ROUND_MS/1000).toFixed(1);
   $('time').classList.remove('hurry');
@@ -782,7 +784,8 @@ function begin(nextMode) {
   if (briefed[mode]) nextTask();
   else brief();
   announceRound();
-  roundSound(second);
+  if (classic) roundSound(second);
+  else play(second ? [523,784,1047] : [330,494],.09);
 }
 function helper(text, wrong=false) {
   $('help').textContent = text;
@@ -974,8 +977,8 @@ function completeTask() {
 function finishRound() {
   sloth = Math.floor(ROUND_MS/PACE[mode].every);
   scoreboard();
-  const result = record[mode] = { me, sloth, bestCombo, misses };
-  if (second) leaderboard.finish(me,misses,lastCompletedMs);
+  record[mode] = { me, sloth, bestCombo, misses };
+  leaderboard.finish(mode,me,misses,lastCompletedMs);
   stopClock();
   locked = true;
   setMusic(null);
@@ -1011,11 +1014,11 @@ function unlock() {
   const win = mine>rival, tie = mine===rival;
   face('unlockSloth',win ? 'peek' : tie ? 'watch' : 'smug');
   $('quip').textContent = win ? '「你是有幾根手指啊？」' : tie ? '「你忙了半天，我還有空打盹。」' : '「你手指比我快，怎麼還是輸了？」';
-  $('unlockLabel').textContent = 'ROUND 1 結束 · 徒手 20 秒';
+  $('unlockLabel').textContent = classic ? 'ROUND 1 結束 · 徒手 20 秒' : '徒手挑戰 · 20 秒';
   $('firstTitle').textContent = win ? '徒手贏了樹懶！' : tie ? '跟樹懶打成平手！' : '輸給睡著的樹懶！';
   $('firstScore').textContent = '你 '+mine+' 件　／　樹懶 '+rival+' 件';
   $('powerName').textContent = '「偷偷告訴你，我剛才都用這個。」';
-  $('rematch').textContent = win ? '⚡ 用 SnapBar 挑戰連勝 →' : '⚡ 換我開外掛！ →';
+  $('rematch').textContent = '⚡ 換 SnapBar 挑戰 →';
   show('unlock','rematch');
   play([440,659,880],.085);
 }
@@ -1031,18 +1034,19 @@ function end() {
   const before = record.manual, after = record.snap;
   const win = after.me>after.sloth, tie = after.me===after.sloth;
   const rank = rankFor(after.me);
-  const ratio = before.me && after.me>before.me ? after.me/before.me : 0;
+  const ratio = before?.me && after.me>before.me ? after.me/before.me : 0;
   face('storySloth',win ? 'cheer' : tie ? 'watch' : 'smug');
   $('lastWord').textContent = win ? '「我後悔教你了……」' :
     tie ? '「平手？再來一局！」' : '「再試一次，連對五題就能開狂熱！」';
   $('finale').textContent = '稱號：'+rank;
-  $('resultLabel').textContent = (win ? (before.me>before.sloth ? '🏆 兩戰全勝' : '🏆 復仇成功') : tie ? '這場平手' : '樹懶獲勝')+' · 同樣 20 秒';
+  $('resultLabel').textContent = (win ? (!before ? '🏆 贏過樹懶' : before.me>before.sloth ? '🏆 兩戰全勝' : '🏆 復仇成功') : tie ? '這場平手' : '樹懶獲勝')+' · 20 秒';
+  $('againBtn').textContent = classic ? '從頭重玩' : '換徒手挑戰';
   $('verdict').innerHTML = ratio
     ? '<span class="factor">完成量是徒手的 <b>'+Number(ratio.toFixed(1))+'</b> 倍</span>'
     : '<span class="factor">用 SnapBar 完成 <b>'+after.me+'</b> 件</span>';
   $('margin').textContent = '遊戲成績 · 最高連對 '+after.bestCombo+' 題 · 樹懶 '+after.sloth+' 件';
-  const most = Math.max(before.me,after.me,1);
-  $('bars').innerHTML = [before,after].map((r,i) =>
+  const most = Math.max(before?.me || 0,after.me,1);
+  $('bars').innerHTML = [before,after].map((r,i) => !r ? '' :
     '<div>'+(i ? '用 SnapBar' : '徒手操作')+'<b>'+r.me+' 件</b><div class="bar" style="width:'+r.me/most*100+'%"></div></div>'
   ).join('');
   $('flash').textContent = '';
@@ -1093,10 +1097,20 @@ $('demo').onclose = () => { clearTimeout(demoTimer); setMusic('lounge'); };
 $('closeDemo').onclick = () => $('demo').close();
 $('preview').onclick = $('replay').onclick = preview;
 $('stage').addEventListener('click', e => tap(e.target.closest('[data-id]')?.dataset.id));
-$('practiceBtn').onclick = () => begin('manual');
+function startRace(kind) {
+  classic = kind==='classic';
+  delete record.manual;
+  delete record.snap;
+  begin(classic ? 'manual' : kind);
+}
+$('practiceBtn').onclick = () => startRace('classic');
+$('manualOnly').onclick = () => startRace('manual');
+$('snapOnly').onclick = () => startRace('snap');
+$('retryManual').onclick = () => begin('manual');
+$('chooseMode').onclick = () => show('intro','practiceBtn');
 $('home').onclick = () => { stopClock(); show('intro','practiceBtn'); };
 $('rematch').onclick = $('retry').onclick = () => begin('snap');
-$('againBtn').onclick = () => begin('manual');
+$('againBtn').onclick = () => startRace(classic ? 'classic' : 'manual');
 $('shareBtn').onclick = share;
 $('shareBtn').onclick = share;
 
