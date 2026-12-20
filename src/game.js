@@ -158,6 +158,63 @@ let roundClips;
 let foregroundCue;
 let soundOn = false, musicOn = false, cue = 'lounge';
 
+// 依實際播放時間換句，解碼等待或播放延遲都不會讓字幕搶先。
+const guideLines = [
+  [0,'peek','朋友傳來一堆訊息，'],
+  [2.48,'watch','要你查餐廳、找信、翻譯日文。'],
+  [6.48,'smug','敢跟我這隻樹懶比手速嗎？'],
+  [9.32,'press','第一回合，自己複製、切換程式、貼上。'],
+  [13.64,'cheer','第二回合，用 SnapBar！'],
+  [15.65,'press','點橘色文字，再選動作就好！'],
+  [18.96,'watch','同樣二十秒，看看你能多做幾件！'],
+  [22.24,'smug','你慢慢點，'],
+  [24,'sleep','我先瞇一下。'],
+];
+const guideAudio = $('guideAudio');
+const guideMouth = createGuideMouth($('guideFace'));
+let guideFrame, guideIndex = -1, guideRun = 0;
+function syncGuide() {
+  const next = guideIndex+1;
+  if (next<guideLines.length && guideAudio.currentTime>=guideLines[next][0]) {
+    const [,mood,line] = guideLines[next];
+    guideIndex = next;
+    $('guideFace').dataset.mood = mood;
+    $('guideLine').textContent = line;
+  }
+  guideMouth.draw(guideAudio.currentTime);
+  guideFrame = requestAnimationFrame(syncGuide);
+}
+function stopGuide() {
+  if (guideIndex<0) return;
+  guideRun++;
+  cancelAnimationFrame(guideFrame);
+  guideMouth.clear();
+  guideIndex = -1;
+  guideAudio.pause();
+  guideAudio.currentTime = 0;
+  $('guide').classList.remove('speaking');
+  $('guideLine').textContent = '';
+  $('guideBtn').querySelector('b').textContent = '語音說明';
+  if (audio) rampMix(1,.12);
+}
+$('guideBtn').onclick = async () => {
+  if (guideIndex>=0) return stopGuide();
+  $('guide').classList.add('speaking');
+  guideMouth.start();
+  $('guideBtn').querySelector('b').textContent = '停止說明';
+  if (audio) rampMix(.3,.08);
+  syncGuide();
+  const run = guideRun;
+  try { await guideAudio.play(); }
+  catch {
+    if (run!==guideRun) return;
+    stopGuide();
+    $('guideBtn').querySelector('b').textContent = '重試語音';
+  }
+};
+guideAudio.onended = stopGuide;
+$('introBoard').addEventListener('click',stopGuide);
+
 function initAudio() {
   audio = new (window.AudioContext || window.webkitAudioContext)();
   musicMix = audio.createGain();
@@ -282,7 +339,7 @@ function soundLabel() {
 function resetEffects() {
   if (!audio) return;
   foregroundCue = null;
-  rampMix(1,.025);
+  rampMix(guideIndex>=0 ? .3 : 1,.025);
   if (fxBus) {
     const old = fxBus;
     if (document.hidden) old.disconnect();
@@ -433,7 +490,7 @@ async function toggleAudio(id) {
       setMusic(cue);
     } else {
       soundOn = !soundOn;
-      if (soundOn) play([523,784]);
+      if (soundOn && guideIndex<0) play([523,784]);
       else resetEffects();
     }
     soundLabel();
@@ -453,6 +510,7 @@ if (window.AudioContext || window.webkitAudioContext) {
   }
 }
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopGuide();
   if (!audio) return;
   if (document.hidden) {
     resetEffects();
@@ -581,6 +639,7 @@ function dealTask() {
   return task;
 }
 function show(id, focusId) {
+  stopGuide();
   resetEffects();
   setMusic(id==='game' ? (second ? 'boost' : 'manual') : 'lounge');
   for (const section of document.querySelectorAll('main section')) section.classList.toggle('hidden',section.id !== id);

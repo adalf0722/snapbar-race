@@ -78,6 +78,8 @@ AI Summit 現場互動遊戲。每局 **20 秒**，挑戰查資料、找信、�
 
 開啟音效後，單挑進場播放短提示音，經典模式每回合進場會聽見格鬥遊戲風格的英文播報「Round one!」「Round two!」，配樂會短暫降低音量。播報聲也可離線播放。
 
+在首頁點「語音說明」，樹懶會用約 26 秒介紹任務和兩回合的操作差異。對話框和表情隨語音變化，樹懶會逐字對嘴、眨眼、輕晃腦袋，說到「我先瞇一下」時慢慢閉上眼睛。裝置開啟「減少動態效果」時保留字幕和表情，停用臉部動畫。語音獨立於音效開關，播放時配樂會降低音量。點「停止說明」、選擇遊戲模式、打開排行榜或切換分頁都會停止播放。進入遊戲後不會自動重播說明。
+
 | 連續答對 | 畫面與聲音 |
 |---|---|
 | 2 題 | 顯示 Combo，數字回彈，答對音逐步升高 |
@@ -159,6 +161,8 @@ snapbar-race/
 - 修改 [src/index.html](./src/index.html) 的畫面與教學、[src/style.css](./src/style.css) 的樣式，以及 [src/game.js](./src/game.js) 的遊戲邏輯。
 - 圖檔放在 [assets/images](./assets/images/)，在 HTML、CSS 或 JavaScript 中以引號包住 `../assets/images/檔名.webp` 引用，打包時會轉成內嵌資料。
 - 回合播報的 WAV 音檔放在 [assets/audio](./assets/audio/)，由提供的原始音訊素材轉檔並調整音量，打包時一併內嵌。
+- [樹懶開場語音](./assets/audio/sloth-intro.mp3) 使用 MiniMax 的 `BritishChild_male_1_v1` 音色預先合成，打包後可離線播放。
+- 更換語音時，請同步更新 [game.js](./src/game.js) 的 `guideLines` 字幕時間和 [guide-mouth.js](./src/guide-mouth.js) 的 `syllables` 逐字時間、嘴型與 `levels` 音量樣本。每個字內的嘴型依發音順序插值。
 - 啟動前述本機伺服器後，可直接開啟[開發版玩家頁](http://127.0.0.1:8765/src/) 或[開發版投影頁](http://127.0.0.1:8765/src/?stage=1)，修改後重新整理即可預覽。
 - 開發完成後執行 `python build.py` 更新發布版，再用 `python build.py --check` 確認發布版與來源一致。如已安裝 Node.js，可用 `node --test tests/deck.test.cjs` 檢查題量、洗牌與自訂規則。提交時一併更新來源、素材及產生的 `index.html`。
 

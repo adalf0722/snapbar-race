@@ -17,6 +17,7 @@ ASSET_TYPES = {
     ".gif": "image/gif",
     ".svg": "image/svg+xml",
     ".wav": "audio/wav",
+    ".mp3": "audio/mpeg",
 }
 
 

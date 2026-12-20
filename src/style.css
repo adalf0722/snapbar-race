@@ -1051,3 +1051,58 @@
     --hero: url("../assets/images/sloth-hero.webp");
     --faces: url("../assets/images/sloth-faces.webp");
   }
+
+  #guide {
+    position:relative; display:grid; justify-items:center; align-items:center;
+    grid-template-rows:minmax(0,1fr) auto; width:100%; height:min(72svh,49vw,640px);
+  }
+  #intro #guide .hero { width:100%; height:100%; min-height:0; }
+  #guideFace,.speaking .hero,#guideLine:empty { display:none; }
+  #guideFace canvas {
+    position:absolute; inset:0; width:100%; height:100%; border-radius:inherit;
+    transform-origin:50% 62%;
+    mask-image:radial-gradient(ellipse 42% 39% at 49% 38%,black 70%,transparent 100%);
+  }
+  #guideFace:has(canvas):not(.dozing)::after { content:none; }
+  #guide.speaking #guideFace {
+    display:block; width:auto; height:100%; max-width:100%; max-height:100%;
+    margin-bottom:2%; aspect-ratio:1;
+  }
+  #guideLine {
+    position:absolute; top:0; width:max-content; max-width:98%; padding:12px 17px;
+    border-radius:18px; background:#eafff9; color:#052536; text-align:center;
+    font-size:clamp(16px,1.7vw,24px); font-weight:800; line-height:1.4; text-wrap:balance;
+    box-shadow:0 4px 0 #45cfb0,0 6px 26px #00ffd517;
+  }
+  #guideLine::after {
+    content:""; position:absolute; left:46%; top:100%; border:10px solid transparent;
+    border-top:12px solid #eafff9;
+  }
+  #guideBtn {
+    display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:44px;
+    padding:8px 20px; border-radius:30px; border:1px solid #44cbb1; background:#092a30;
+    color:var(--mint); font-size:clamp(15px,1.3vw,19px); box-shadow:0 0 22px #43ffcd12;
+  }
+  #guideBtn span { width:0; height:0; border:7px solid transparent; border-left:11px solid currentColor; border-right:0; }
+  #guideBtn:hover,#guide.speaking #guideBtn { background:var(--mint); color:#042328; }
+  #guide.speaking #guideBtn span { width:12px; height:12px; border:0; border-radius:2px; background:currentColor; }
+  #guide.speaking { grid-template-rows:minmax(0,1fr) auto; padding-top:80px; }
+  @media (orientation:landscape) and (max-height:575px) {
+    #guide { height:76svh; }
+    #guide.speaking { padding-top:62px; }
+    #guideLine { padding:7px 10px; font-size:14px; }
+    #guideBtn { min-height:38px; padding:6px 16px; }
+  }
+  @media(max-width:740px) and (orientation:portrait), (max-width:479px), (max-aspect-ratio:4/5) {
+    #guide,#guide.speaking {
+      height:clamp(102px,calc(100svh - 600px),29svh); padding:0; margin-bottom:6px;
+      grid-template-columns:40% 60%; grid-template-rows:1fr auto; max-width:480px;
+    }
+    #guide .hero,#guide.speaking #guideFace { grid-area:1/1/3/2; width:100%; height:auto; margin:0; }
+    #guide.speaking #guideFace { width:min(100%,max(96px,100svh - 605px)); }
+    #guideLine { position:relative; grid-area:1/2; font-size:clamp(13px,3.8vw,18px); padding:6px 9px; border-radius:12px; align-self:end; }
+    #guideLine::after { left:auto; right:100%; top:40%; border:7px solid transparent; border-right:9px solid #eafff9; }
+    #guideBtn { grid-area:1/2/3/3; }
+    #guide.speaking #guideBtn { grid-area:2/2; margin:10px 0 0; min-height:38px; padding:6px 16px; }
+    #guide.speaking { grid-template-rows:1fr 1fr; }
+  }

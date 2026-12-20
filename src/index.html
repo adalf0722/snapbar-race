@@ -63,7 +63,15 @@
         </div>
         <button id="introBoard" class="race-board" aria-haspopup="dialog"></button>
       </div>
-      <div class="hero" role="img" aria-label="樹懶趴在六鍵搖桿上打瞌睡"></div>
+      <div id="guide">
+        <div class="hero" role="img" aria-label="樹懶趴在六鍵搖桿上打瞌睡"></div>
+        <div id="guideFace" class="sloth" aria-hidden="true"></div>
+        <div id="guideLine" role="status" aria-atomic="true"></div>
+        <button id="guideBtn" type="button" aria-controls="guideAudio guideLine">
+          <span aria-hidden="true"></span><b>語音說明</b>
+        </button>
+        <audio id="guideAudio" preload="none" src="../assets/audio/sloth-intro.mp3"></audio>
+      </div>
     </section>
 
     <section id="game" class="split hidden" aria-labelledby="mission">
@@ -236,6 +244,7 @@
 <script src="questions.js"></script>
 <script src="deck.js"></script>
 <script src="leaderboard.js"></script>
+<script src="guide-mouth.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
