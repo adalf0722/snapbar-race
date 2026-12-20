@@ -1,5 +1,5 @@
 const leaderboard = (() => {
-  const endpoint = 'https://kxihqwesznhpqbfxbewq.supabase.co/rest/v1/rpc/snapbar_board';
+  const endpoint = 'https://kxihqwesznhpqbfxbewq.supabase.co/rest/v1/rpc/snapbar_board_v2';
   const apikey = 'sb_publishable_DH4l5O7hg8FF-7EYiazXsw_JQHm_w2f';
   const el = id => document.getElementById(id);
   const eventOf = url => {
@@ -93,12 +93,20 @@ const leaderboard = (() => {
     try {
       const res = await fetch(endpoint,{
         method:'POST', headers:{apikey,'Content-Type':'application/json'},
-        body:JSON.stringify({room:page==='host' ? hostRoom : room,token:profile.token,entry}),
+        body:JSON.stringify({room:page==='host' ? hostRoom : room,token:profile.token,entry,
+          revision:profile.revision || ''}),
         signal:controller.signal
       });
       if (!res.ok) throw Error();
-      const data = await res.json();
+      const {rows:data,revision} = await res.json();
       if (request!==controller) return;
+      if (page!=='host' && revision!==(profile.revision || '')) {
+        profile.revision = revision;
+        profile.pending = false;
+        delete profile.best;
+        save();
+        if (page==='end') el('personal').textContent = '榜單已重設，請再挑戰一次';
+      }
       const previous = rows[0];
       data.forEach((item,i)=>{
         item.rank = i && !compare(item,data[i-1]) ? data[i-1].rank : i+1;
@@ -115,6 +123,7 @@ const leaderboard = (() => {
         profile.pending = false;
         save();
       }
+      if (page==='host' && recordText && (!rows[0] || rows[0].name!==previous?.name)) recordText = '';
       if (page==='host' && previous && rows[0] && compare(rows[0],previous)<0) {
         recordText = '👑 '+rows[0].name+' 刷新全場紀錄！';
         confetti();
@@ -133,6 +142,12 @@ const leaderboard = (() => {
     }
   }
   function screen(id) {
+    if (id==='game' && page==='intro' && !profile.best) {
+      // 保留首頁的首次查詢，讓快速開始的玩家也能取得清榜後的版本。
+      clearTimeout(timer);
+      page = id;
+      return;
+    }
     page = id;
     request?.abort();
     request = null;

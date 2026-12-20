@@ -24,6 +24,17 @@ AI Summit 現場互動遊戲。兩回合各 **20 秒**，先徒手查資料、�
 
 鍵盤玩家可用 `Tab` 選擇按鈕、`Enter` 確認。提示亮起時，焦點不會自動跳到答案。切到背景時，玩家與樹懶一起暫停計時。
 
+## 排行榜管理
+
+開啟[管理後台](https://snapbar-race.vercel.app/admin/)，輸入管理金鑰登入。請在自己的裝置上操作，不要把金鑰投影出來。登出或重新整理後需再登入。
+
+1. 在「目前場次」切換排行榜，或輸入代號按「新增場次」。預設有一般場 `summit`、彩排 `rehearsal`、正式場 `ai-summit`。選定後可直接開啟該場的玩家頁或投影與 QR Code。玩家在其他有效場次首次上榜時，後台也會列出該場。
+2. 按「重新整理」取得最新成績。可搜尋暱稱，點名次、件數、失誤或最後一件的欄名排序。要移除異常成績，按該列「刪除」並核對場次、暱稱與成績。相同暱稱的其他玩家不受影響。
+3. 要讓同一場重新開始，按「清空本場排行榜」，輸入場次代號並確認。這會永久刪除該場所有成績，包含搜尋隱藏的玩家。網址與 QR Code 仍可使用。如要留存舊榜，請改用新場次。
+4. 若確認前成績有變，後台會擋下過期操作，請重新整理後再核對。刪除後玩家仍可重新挑戰。清榜時請先讓大家回到首頁等候同步，舊版頁面需重新整理。清榜前尚未同步的成績會作廢。
+
+自行部署後台時一併發布 `admin/` 目錄。在新 Supabase 專案先執行 [leaderboard.sql](./supabase/leaderboard.sql)，再執行一次 [admin.sql](./supabase/admin.sql)。同步更新 [管理端](./admin/admin.js) 與 [遊戲端](./src/leaderboard.js) 的端點和 publishable key。管理金鑰請在本機用安全隨機數產生器產生 32 位元組並轉成 64 字元小寫十六進位字串，妥善保管原文。在 SQL Editor 以 `insert into snapbar.admin_keys values (decode('填入金鑰字串的 SHA-256 十六進位摘要','hex'));` 加入摘要。撤銷時只刪除該摘要。切勿將金鑰原文寫入網站、版本庫或 SQL。
+
 ## 現場怎麼帶
 
 | 時機 | 主持人可以這樣說 |
@@ -83,7 +94,7 @@ AI Summit 現場互動遊戲。兩回合各 **20 秒**，先徒手查資料、�
 
 ## 部署與投影
 
-遊戲前端仍只需部署單檔。雲端榜使用獨立 Supabase 專案，資料表與權限見 [supabase/leaderboard.sql](./supabase/leaderboard.sql)。換專案時，在新專案 SQL Editor 執行此檔，再更換 [src/leaderboard.js](./src/leaderboard.js) 的端點與公開金鑰並重新打包。前端只能放 publishable key，請勿放入 secret 或 service_role 金鑰。HTTP 預覽也連同一個雲端，測試請加 `?event=rehearsal`。
+遊戲前端仍只需部署單檔。雲端榜使用獨立 Supabase 專案，換專案時依「排行榜管理」一節設定兩份 SQL 與前端，再重新打包。前端只能放 publishable key，請勿放入 secret 或 service_role 金鑰。HTTP 預覽也連同一個雲端，測試請加 `?event=rehearsal`。
 
 發布前先在專案根目錄執行打包指令，將開發版的 HTML、CSS、JavaScript、圖檔與 QR Code 函式庫整合到根目錄的 `index.html`。需要 Python 3，無需安裝額外套件。
 

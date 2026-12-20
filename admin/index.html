@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>排行榜管理 · SnapBar</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <header><a href="/">⚡ SnapBar</a><span>樹懶復仇戰</span><button id="logout" hidden>登出</button></header>
+  <main>
+    <form id="login" class="panel">
+      <small>SNAPBAR　/　AI SUMMIT</small>
+      <h1>排行榜管理</h1>
+      <label for="key">管理金鑰</label>
+      <input id="key" type="password" autocomplete="off" required>
+      <button class="primary">登入後台 →</button>
+      <p>金鑰只在此分頁使用，重新整理後需再登入。</p>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="dashboard" hidden>
+      <div class="bar"><h1>排行榜管理</h1><button id="reload">重新整理</button></div>
+      <div class="panel bar">
+        <label>目前場次　<select id="events"></select></label>
+        <form id="create" class="bar">
+          <input id="code" aria-label="新場次代號" placeholder="新場次代號" pattern="[a-z0-9_\-]{1,32}" maxlength="32" required title="限小寫英文字母、數字、底線與短橫線">
+          <button class="primary">新增場次</button>
+        </form>
+      </div>
+      <div class="bar summary">
+        <h2 id="title"></h2>
+        <div class="bar"><a id="play" target="_blank" rel="noopener">玩家頁 ↗</a><a id="stage" target="_blank" rel="noopener">投影與 QR Code ↗</a></div>
+      </div>
+      <div class="panel">
+        <div class="bar">
+          <input id="search" type="search" placeholder="搜尋暱稱" aria-label="搜尋暱稱">
+          <button id="clear" class="danger">清空本場排行榜</button>
+        </div>
+        <p>點欄名可排序。平均秒數為 20 秒除以完成件數，請核對成績再刪除。</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th><button data-sort="place">名次</button></th><th>暱稱</th><th><button data-sort="pieces">件數</button></th><th>秒／件</th><th><button data-sort="mistakes">失誤</button></th><th><button data-sort="last_ms">最後一件</button></th><th>操作</th></tr></thead>
+            <tbody id="scores"></tbody>
+          </table>
+        </div>
+        <p id="empty"></p>
+      </div>
+    </section>
+  </main>
+  <dialog id="confirm">
+    <form id="verify">
+      <h2 id="question"></h2><p id="detail"></p>
+      <label id="check">輸入場次代號確認<input id="typed" autocomplete="off"></label>
+      <div class="bar"><button type="button" id="cancel">取消</button><button class="danger" id="accept">確認刪除</button></div>
+    </form>
+  </dialog>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>
