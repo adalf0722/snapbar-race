@@ -25,6 +25,7 @@
         <div class="sloth" data-mood="peek" role="img" aria-label="樹懶偷看一眼"></div>
         <h1>樹懶<em>復仇戰</em></h1>
         <p>你，能贏一隻睡著的樹懶嗎？</p>
+        <div id="hostBoard" class="race-board" hidden></div>
       </div>
       <div class="join">
         <form id="qrForm">
@@ -57,6 +58,7 @@
           <button class="btn" id="practiceBtn">開始挑戰 <span aria-hidden="true">→</span></button>
           <small>共 2 回合 · 開始前會先教玩法</small>
         </div>
+        <button id="introBoard" class="race-board" aria-haspopup="dialog"></button>
       </div>
       <div class="hero" role="img" aria-label="樹懶趴在六鍵搖桿上打瞌睡"></div>
     </section>
@@ -126,6 +128,11 @@
         <h2 id="verdict"></h2>
         <p id="margin"></p>
         <div class="bars" id="bars"></div>
+        <div class="race-board">
+          <strong id="personal"></strong>
+          <div id="standing" role="status"></div>
+          <button id="viewBoard" class="link" aria-haspopup="dialog">查看完整排行榜 →</button>
+        </div>
         <div id="offer">
           <div class="take">
             <strong>把樹懶這招帶回 Windows</strong>
@@ -197,7 +204,19 @@
   <button class="link" id="replay">↻ 再看一次</button>
 </dialog>
 
+<dialog id="boardDialog" aria-labelledby="boardTitle">
+  <div class="take"><b id="boardTitle">🏆 全場手速榜</b><button id="closeBoard" aria-label="關閉排行榜">✕</button></div>
+  <small>比 SnapBar 回合完成件數。同件數先比失誤少，再比最後一件完成得早。</small>
+  <form id="rename">
+    <label for="nickname">公開暱稱</label>
+    <input id="nickname" required maxlength="10" autocomplete="off">
+    <button class="link">儲存</button>
+  </form>
+  <small id="nameStatus">限 1～10 個中英文字、數字、底線或短橫線，請勿填寫個資。</small>
+  <div id="fullBoard"></div>
+</dialog>
 <script src="vendor/qrcode-generator.min.js"></script>
+<script src="leaderboard.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

@@ -370,6 +370,44 @@
   #closeDemo { width:44px; font-size:20px; }
   dialog p { margin:12px 0 6px; font-weight:700; }
   dialog small { display:block; }
+  .race-board, #fullBoard {
+    display:grid; gap:4px; text-align:left; width:100%; margin:14px auto 0;
+    border:1px solid #305063; border-radius:16px; padding:12px 16px;
+    background:linear-gradient(120deg,#102b39,#0b192b); font-size:15px;
+    font-variant-numeric:tabular-nums;
+  }
+  .race-board[hidden] { display:none; }
+  .race-board strong,#fullBoard strong,.race-row.mine,#rename button,#viewBoard { color:var(--mint); }
+  #introBoard:hover { border-color:var(--mint); }
+  #introBoard small,.race-row small,#boardDialog small { color:#bfd1e2; }
+  .race-row { display:grid; grid-template-columns:3em 1fr auto; align-items:center; }
+  .race-row small { grid-column:2/-1; }
+  .race-row b:last-of-type { color:#ffcf78; }
+  #viewBoard { justify-self:start; min-height:32px; }
+  #boardDialog { width:min(94%,460px); max-height:86svh; }
+  #closeBoard { width:44px; height:44px; }
+  #rename { display:flex; align-items:center; gap:8px; margin:12px 0 4px; }
+  #nickname { flex:1; min-width:0; font:inherit; padding:8px; border:1px solid #476480; border-radius:8px; }
+  #fullBoard { max-height:45svh; overflow:auto; }
+  #fullBoard .race-row { border-top:1px solid #345064; padding-block:6px; }
+  #hostBoard { font-size:clamp(18px,2.6svh,26px); }
+  #host .poster:has(#hostBoard:not([hidden])) .sloth { width:min(50%,24svh); }
+  #host .poster:has(#hostBoard:not([hidden])) p { display:none; }
+  @media (max-width:760px), (max-height:650px) {
+    .race-board { padding:8px 12px; gap:2px; margin-top:8px; font-size:14px; }
+    #introBoard small { font-size:12px; }
+    #introBoard .race-row:not(:nth-child(2)) { display:none; }
+    #intro .hero { height:clamp(82px,calc(100svh - 555px),33svh); }
+  }
+  @media (orientation:landscape) and (max-height:480px) {
+    #intro .hero { height:55svh; width:100%; }
+    #intro .intro-copy { container-type:normal; }
+    #intro #introRoute { font-size:14px; margin:6px 0; }
+    #intro .launch { margin-top:6px; }
+    #intro h1 { font-size:34px; margin:3px 0; }
+    #introBoard { padding:5px 10px; }
+    #introBoard .race-row { display:none; }
+  }
   #confetti { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
   #confetti i { position:absolute; width:8px; height:13px; top:-14px; animation:fall 1.8s ease-in both; }
   @keyframes fall { to { transform:translate(var(--drift),110vh) rotateZ(510deg) rotateX(380deg); } }
@@ -437,7 +475,6 @@
     /* 先為路線和按鈕留足空間，樹懶配合剩餘高度縮放。 */
     #intro {
       display:flex; flex-direction:column-reverse; text-align:center; gap:0;
-      max-height:calc(100svh - 56px - max(12px,env(safe-area-inset-bottom)));
     }
     .hero { width:auto; max-width:100%; height:min(45svh,440px); min-height:82px; }
     .hero::after { font-size:clamp(12px,calc(4svh - 6px),21px); white-space:nowrap; right:44%; }
@@ -488,7 +525,6 @@
     @media(max-height:685px),(max-width:360px) {
       header { height:48px; }
       main { min-height:calc(100svh - 48px); padding-bottom:8px; }
-      #intro { max-height:calc(100svh - 56px); }
       .launch { margin-top:14px; }
       .rival { grid-template-columns:24% 1fr; gap:8px; }
       #bubble { font-size:14px; margin:0; }

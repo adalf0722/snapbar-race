@@ -573,6 +573,7 @@ let reactionUntil = 0;
 const targetBtn = id => $('stage').querySelector('[data-id="'+id+'"]');
 let mode = 'manual', second = false, deal;
 let me, sloth, combo, bestCombo, fever = false, misses, taskNo, index, phase, lastAnswer = '';
+let lastCompletedMs;
 let popAt, popOpen, popSeen, popNo = 0, slothNext, slothPressed, lastBeep;
 let running = false, startTime, pauseAt, frameId, settle, idleTimer, penaltyTimer, locked;
 const record = {};
@@ -588,7 +589,7 @@ const BRIEF = {
   snap: { title:'ROUND 2 玩法 · 用 SnapBar', rows:[
     '每題先點 <span class="demo-word">橘色文字</span> 模擬反白，工具列就會出現',
     '<b>看訊息內容，選對動作</b><div class="map"><span>問問題 → <i class="demo-pill">搜尋</i></span><span>提到信 → <i class="demo-pill">找信</i></span><span>外文 → <i class="demo-pill">翻譯</i></span></div>',
-    '🔥 連對 '+FEVER_AT+' 題進入<b>狂熱模式</b>，連對 10 題讓樹懶舉白旗！每題都要選字。',
+    '🔥 連對 '+FEVER_AT+' 題進入<b>狂熱模式</b>，連對 10 題讓樹懶舉白旗！以完成件數排名。',
   ]},
 };
 function brief() {
@@ -627,6 +628,7 @@ function show(id, focusId) {
   setMusic(id==='game' ? (second ? 'boost' : 'manual') : 'lounge');
   for (const section of document.querySelectorAll('main section')) section.classList.toggle('hidden',section.id !== id);
   $('confetti').replaceChildren();
+  leaderboard.screen(id);
   window.scrollTo(0,0);
   $(focusId).focus({preventScroll:true});
 }
@@ -755,6 +757,7 @@ function begin(nextMode) {
   mode = nextMode;
   second = mode==='snap';
   me = sloth = combo = bestCombo = misses = taskNo = 0;
+  lastCompletedMs = ROUND_MS;
   lastAnswer = '';
   locked = false;
   slothPressed = lastBeep = null;
@@ -945,6 +948,7 @@ function tap(id) {
   }
 }
 function completeTask() {
+  lastCompletedMs = Math.min(ROUND_MS,Math.round(elapsed()));
   me++;
   taskNo++;
   lastAnswer = S.emoji+' '+S.answer;
@@ -971,6 +975,7 @@ function finishRound() {
   sloth = Math.floor(ROUND_MS/PACE[mode].every);
   scoreboard();
   const result = record[mode] = { me, sloth, bestCombo, misses };
+  if (second) leaderboard.finish(me,misses,lastCompletedMs);
   stopClock();
   locked = true;
   setMusic(null);
@@ -1120,6 +1125,7 @@ function openHost() {
         return;
       }
       url.searchParams.delete('stage');
+      leaderboard.host(url);
       const code = qrcode(0,'M');
       code.addData(url.href);
       code.make();
@@ -1145,3 +1151,4 @@ const demoFrames = [
 ];
 
 if (new URLSearchParams(location.search).get("stage") === "1") openHost();
+else leaderboard.screen('intro');
