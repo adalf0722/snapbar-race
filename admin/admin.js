@@ -8,6 +8,7 @@ let boards = {}, mode = 'snap';
 const labels = {manual:'徒手榜',snap:'SnapBar 榜',gain:'效率提升榜',all:'徒手與 SnapBar 兩榜'};
 
 function logout() {
+  $('bank').close();
   active?.abort();
   active = pending = null;
   key = '';

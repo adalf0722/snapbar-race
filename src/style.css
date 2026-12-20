@@ -297,6 +297,8 @@
   .inputrow { background:white; border-color:#d7e0ec; color:#758397; }
   .word { padding:6px 8px; border:none; border-radius:6px; font-weight:750; min-height:44px; }
   .word.sel { min-height:0; padding:2px; }
+  .msg,.pane,.answer,.pop span { overflow-wrap:anywhere; }
+  .msg .word { max-width:100%; overflow-wrap:anywhere; }
   .menu { overflow:visible; background:#1e2b3d; box-shadow:0 4px 14px #05213420; border-radius:11px; }
   .menu button,.menu.sb button { min-height:46px; min-width:62px; font-size:15px; border-radius:9px; border:none; }
   .menu.sb { background:#18263a; padding:4px; border:none; animation:gain .24s ease-out; }

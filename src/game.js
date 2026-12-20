@@ -18,33 +18,7 @@ $('introRoute').innerHTML = ROUTE.map((task,i) =>
   `<li>${routeMarker(task,i+1)}<small>${task.question}</small></li>`
 ).join('');
 
-// 訊息與答案皆為遊戲示意。
-const POOLS = {
-  search: [
-    { from:'小安', pre:'想吃冰！', word:'星星冰店', post:' 幾點關門？', emoji:'🍧', answer:'晚上 8 點關門' },
-    { from:'阿哲', word:'珍珠奶茶', post:' 一杯幾大卡？', emoji:'🧋', answer:'大約 650 大卡' },
-    { from:'同事', pre:'老闆說的 ', word:'RAG', post:' 是什麼？', emoji:'🤖', answer:'檢索增強生成' },
-    { from:'媽媽', word:'高麗菜', post:' 現在一顆多少？', emoji:'🥬', answer:'一顆約 45 元' },
-    { from:'小安', word:'樹懶', post:' 一天睡多久？', emoji:'🦥', answer:'最多睡 15 小時' },
-    { from:'同事', word:'NETSDK1045', post:' 是什麼錯誤？', emoji:'🐞', answer:'SDK 版本太舊' },
-  ],
-  mail: [
-    { from:'小安', pre:'信箱裡有 ', word:'冰店優惠券', post:' 嗎？', emoji:'🎟️', answer:'三人同行送草莓冰' },
-    { from:'老闆', word:'Q3 報表', post:' 那封信在哪？', emoji:'📊', answer:'上週五已寄出' },
-    { from:'阿哲', pre:'幫我找 ', word:'演唱會門票', post:' 的確認信', emoji:'🎤', answer:'訂單成立，共 2 張' },
-    { from:'媽媽', word:'電費帳單', post:' 寄來了沒？', emoji:'💡', answer:'本期 1,280 元' },
-    { from:'同事', word:'會議連結', post:' 在哪封信？', emoji:'📅', answer:'下午 3 點，線上' },
-    { from:'小安', pre:'翻一下信箱的 ', word:'取貨通知', emoji:'📦', answer:'包裹已到店' },
-  ],
-  translate: [
-    { from:'Mia', word:'Count me in!', emoji:'🙋', answer:'算我一份！' },
-    { from:'Ken', word:'お疲れ様です', emoji:'🍵', answer:'辛苦了' },
-    { from:'老闆', word:'Let’s circle back.', emoji:'🔁', answer:'之後再討論' },
-    { from:'Jin', word:'대박!', emoji:'🎉', answer:'太厲害了！' },
-    { from:'Mia', word:'My treat!', emoji:'🧁', answer:'我請客！' },
-    { from:'Mia', word:'Any plans after school?', emoji:'🏫', answer:'放學後有事嗎？' },
-  ],
-};
+// 訊息、答案與干擾通知見 questions.js。
 // 徒手流程：每一步都得自己做。SnapBar 回合只留選字和動作。
 const FLOW = {
   search: { action:'搜尋', sb:'sb-search', done:{ app:'browser', at:'results' }, steps:[
@@ -72,15 +46,7 @@ const FLOW = {
     { hint:'選「中文」', target:'lang', view:{ app:'translate', at:'pasted' } },
   ]},
 };
-// 徒手回合才會出現的打擾：位置、內容、關閉按鈕。
-const POPS = [
-  ['top','💬 公司群組（99+）@所有人','略過'],
-  ['mid','🍪 本網站使用 Cookie','全部接受'],
-  ['low','🔋 電量只剩 10%','知道了'],
-  ['top','📞 媽媽：晚餐回來吃嗎？','晚點回'],
-  ['mid','⬇️ 系統更新已就緒','稍後提醒'],
-  ['low','🛒 限時下殺！只到今晚','關閉'],
-];
+
 
 // ---------- 模擬螢幕 ----------
 let S; // 目前任務
@@ -574,7 +540,7 @@ const targetBtn = id => $('stage').querySelector('[data-id="'+id+'"]');
 let mode = 'manual', second = false, deal;
 let me, sloth, combo, bestCombo, fever = false, misses, taskNo, index, phase, lastAnswer = '';
 let lastCompletedMs;
-let popAt, popOpen, popSeen, popNo = 0, slothNext, slothPressed, lastBeep;
+let popAt, popOpen, popSeen, slothNext, slothPressed, lastBeep;
 let running = false, startTime, pauseAt, frameId, settle, idleTimer, penaltyTimer, locked;
 const record = {};
 let classic = true;
@@ -601,29 +567,18 @@ function brief() {
     '</ol><button class="btn" data-id="start">知道了，開始 <span aria-hidden="true">→</span></button></div>';
   $('hintText').textContent = '先看玩法';
   $('stepNo').innerHTML = '';
-  helper('第一件有提示，點橘色文字才開始計時。');
+  helper('每三題各一種任務，點橘色文字才開始計時。');
 }
 
-function shuffled(list) {
-  const out = [...list];
-  for (let i=out.length-1; i>0; i--) {
-    const j = Math.floor(Math.random()*(i+1));
-    [out[i],out[j]] = [out[j],out[i]];
-  }
-  return out;
+// 題庫中的文字只插入文字節點，不接受 HTML 或自訂操作步驟。
+function encodeText(value) {
+  return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 }
-// 徒手回合照「查資料、找信、翻譯」輪流；SnapBar 回合隨機出題，同類最多連兩題。
-function dealer(random) {
-  const types = Object.keys(POOLS), bags = {};
-  let n = 0, recent = [];
-  return () => {
-    let type = types[n%3];
-    if (random && n) do type = types[Math.floor(Math.random()*3)]; while (type===recent[0] && type===recent[1]);
-    n++;
-    recent = [type,recent[0]];
-    if (!bags[type]?.length) bags[type] = random ? shuffled(POOLS[type]) : [...POOLS[type]];
-    return { pre:'', post:'', ...bags[type].shift(), type, ...FLOW[type] };
-  };
+function dealTask() {
+  const row = deal.next();
+  const task = {type:row.type,...FLOW[row.type]};
+  for (const field of ['from','pre','word','post','emoji','answer']) task[field] = encodeText(row[field]);
+  return task;
 }
 function show(id, focusId) {
   resetEffects();
@@ -766,7 +721,7 @@ function begin(nextMode) {
   setFever(false);
   $('game').classList.remove('clinched');
   $('stepNo').textContent = '';
-  deal = dealer(second);
+  deal = null;
   slothNext = PACE[mode].every;
   $('game').classList.toggle('revenge',second);
   $('chapterName').textContent = '20 秒';
@@ -792,7 +747,8 @@ function helper(text, wrong=false) {
   $('help').classList.toggle('wrong',wrong);
 }
 function nextTask() {
-  S = deal();
+  deal ||= leaderboard.deck.round();
+  S = dealTask();
   index = 0;
   phase = 'word';
   popOpen = popSeen = false;
@@ -824,9 +780,10 @@ function draw(fresh=false) {
     render(current.view);
     if (index===popAt && !popSeen) {
       popOpen = popSeen = true;
-      const [place,text,button] = POPS[popNo++ % POPS.length];
+      const {place,text,button} = deal.notice();
+      const position = ['top','mid','low'].includes(place) ? place : 'mid';
       $('stage').insertAdjacentHTML('beforeend',
-        '<div class="veil" data-id="x"></div><div class="pop '+place+'"><span>'+text+'</span><button data-id="pop">'+button+'</button></div>');
+        '<div class="veil" data-id="x"></div><div class="pop '+position+'"><span>'+encodeText(text)+'</span><button data-id="pop">'+encodeText(button)+'</button></div>');
       play([880,660],.06);
     }
     hint = popOpen ? '先關掉通知！' : current.hint;

@@ -35,7 +35,16 @@ AI Summit 現場互動遊戲。每局 **20 秒**，挑戰查資料、找信、�
 3. 切換「徒手榜」或「SnapBar 榜」，可刪單筆或只清空該模式。效率提升榜由雙榜配對，請在原始榜單刪除異常成績。要整場重來，按「清空本場兩個模式」。清榜需輸入場次代號，會永久刪除範圍內所有成績，包含搜尋隱藏的玩家。網址與 QR Code 仍可使用。
 4. 若確認前成績有變，後台會擋下過期操作，請重新整理後再核對。刪除後玩家仍可重新挑戰。清榜時請先讓大家回到首頁等候同步，舊版頁面需重新整理。清榜前尚未同步的成績會作廢。
 
-自行部署後台時一併發布 `admin/` 目錄。在新 Supabase 專案依序執行 [leaderboard.sql](./supabase/leaderboard.sql)、[admin.sql](./supabase/admin.sql)、[modes.sql](./supabase/modes.sql)，雙模式上線後執行 [retire-single.sql](./supabase/retire-single.sql) 停用舊版介面。各檔只執行一次。同步更新 [管理端](./admin/admin.js) 與 [遊戲端](./src/leaderboard.js) 的端點和 publishable key。管理金鑰請在本機用安全隨機數產生器產生 32 位元組並轉成 64 字元小寫十六進位字串，妥善保管原文。在 SQL Editor 以 `insert into snapbar.admin_keys values (decode('填入金鑰字串的 SHA-256 十六進位摘要','hex'));` 加入摘要。撤銷時只刪除該摘要。切勿將金鑰原文寫入網站、版本庫或 SQL。
+## 場次題庫
+
+內建 **150 題與 30 則干擾通知**。美食生活、職場辦公、出國旅遊、AI 科技、趣味日常五個主題各有 30 題，分成查資料、找信與翻譯各 10 題。對話、信件及查詢結果僅供遊戲示意。
+
+- 兩種模式每局都洗牌，每三題中，查資料、找信、翻譯各出一次。同場次、同瀏覽器共用已出題紀錄，各類先抽完一輪再重抽。通知獨立洗牌，從徒手第二題開始出現。禁止瀏覽器儲存資料時，重新整理會失去出題紀錄。
+- 登入[後台](https://snapbar-race.vercel.app/admin/)後選擇場次，點「管理題庫」。切換類別、搜尋題目或答案、依主題篩選。按「新增題目」或「編輯」可預覽橘字與答案，按「儲存並發布」套用。通知可設定文字、關閉按鈕與位置。請勿填入個資或未公開的資料。
+- 內建題可以停用、啟用或還原，自訂題可編輯或停用。要做活動專屬題庫，先在該類別新增內容，再勾「此類只出自訂題」。各類獨立設定，至少保留一筆可用內容。清空排行榜不會改動題庫。
+- 玩家在首頁和結算頁同步設定，下一局出第一題時採用最新已同步的版本。遊戲中途不換題庫。若要比賽使用同一版，請在開賽前完成調整。無法連上題庫服務時使用同瀏覽器上次同步的內容，首次載入或直接開啟離線單檔時使用內建題庫。網站本身仍需連線才能首次開啟。
+
+自行部署後台時一併發布 `admin/` 目錄以及 `src/questions.js` 和 `src/deck.js`。在新 Supabase 專案依序執行 [leaderboard.sql](./supabase/leaderboard.sql)、[admin.sql](./supabase/admin.sql)、[modes.sql](./supabase/modes.sql)、[questions.sql](./supabase/questions.sql)，雙模式上線後執行 [retire-single.sql](./supabase/retire-single.sql) 停用舊版介面。各檔只執行一次。同步更新 [管理端](./admin/admin.js) 與 [遊戲端](./src/leaderboard.js) 的端點和 publishable key。管理金鑰請在本機用安全隨機數產生器產生 32 位元組並轉成 64 字元小寫十六進位字串，妥善保管原文。在 SQL Editor 以 `insert into snapbar.admin_keys values (decode('填入金鑰字串的 SHA-256 十六進位摘要','hex'));` 加入摘要。撤銷時只刪除該摘要。切勿將金鑰原文寫入網站、版本庫或 SQL。
 
 ## 現場怎麼帶
 
@@ -55,8 +64,8 @@ AI Summit 現場互動遊戲。每局 **20 秒**，挑戰查資料、找信、�
 
 | 回合 | 出題方式 | 樹懶速度 | 20 秒內獲勝所需件數 |
 |---|---|---|---|
-| 徒手 | 查資料、找信、翻譯依序輪替 | 每 3.7 秒一件 | 6 件 |
-| SnapBar | 隨機出題，同類最多連續兩題 | 每 2.7 秒一件 | 8 件 |
+| 徒手 | 每三題三類各一次，順序隨機 | 每 3.7 秒一件 | 6 件 |
+| SnapBar | 每三題三類各一次，順序隨機 | 每 2.7 秒一件 | 8 件 |
 
 - 每完成一題計一件，與樹懶同分算平手。第一回合輸贏都能繼續。
 - 從徒手接著挑戰 SnapBar，超過剛才的徒手成績時會出現提示。累計完成第 8 件時就能確定獲勝，剩餘時間可以繼續拚稱號。
@@ -135,6 +144,9 @@ snapbar-race/
 │   ├── index.html
 │   ├── style.css
 │   ├── game.js
+│   ├── questions.js
+│   ├── deck.js
+│   ├── leaderboard.js
 │   └── vendor/
 │       └── qrcode-generator.min.js
 ├── assets/
@@ -148,13 +160,15 @@ snapbar-race/
 - 圖檔放在 [assets/images](./assets/images/)，在 HTML、CSS 或 JavaScript 中以引號包住 `../assets/images/檔名.webp` 引用，打包時會轉成內嵌資料。
 - 回合播報的 WAV 音檔放在 [assets/audio](./assets/audio/)，由提供的原始音訊素材轉檔並調整音量，打包時一併內嵌。
 - 啟動前述本機伺服器後，可直接開啟[開發版玩家頁](http://127.0.0.1:8765/src/) 或[開發版投影頁](http://127.0.0.1:8765/src/?stage=1)，修改後重新整理即可預覽。
-- 開發完成後執行 `python build.py` 更新發布版，再用 `python build.py --check` 確認發布版與來源一致。提交時一併更新來源、素材及產生的 `index.html`。
+- 開發完成後執行 `python build.py` 更新發布版，再用 `python build.py --check` 確認發布版與來源一致。如已安裝 Node.js，可用 `node --test tests/deck.test.cjs` 檢查題量、洗牌與自訂規則。提交時一併更新來源、素材及產生的 `index.html`。
 
-開發與驗證方式見 [AGENTS.md](./AGENTS.md)。調整規則後，請同步檢查教學、主持稿及本頁表格。下表的程式位置均位於 `src/game.js`。
+開發與驗證方式見 [AGENTS.md](./AGENTS.md)。調整規則後，請同步檢查教學、主持稿及本頁表格。下表未標示檔案的程式位置均位於 `src/game.js`。
 
 | 要調整的內容 | 程式位置 |
 |---|---|
-| 題庫、任務步驟與通知 | `POOLS`、`FLOW`、`POPS` |
+| 內建題庫與通知 | [src/questions.js](./src/questions.js) 的 `QUESTIONS`、`NOTICES`，保留既有編號以對應場次設定 |
+| 題庫同步與洗牌 | [src/deck.js](./src/deck.js) 的 `questionBank` |
+| 任務步驟 | `FLOW` |
 | 回合長度、樹懶速度與獲勝門檻 | `ROUND_MS` 和 `PACE` 的 `every` 以毫秒計，`winTarget` 為獲勝所需件數 |
 | 狂熱、連擊事件與稱號 | `FEVER_AT`、`milestones`、`celebrate()`、`rankFor()` |
 | 配樂、音效優先順序與音量 | `arrangements`、`scoreStep()`、`effectBus()`、`rampMix()` |

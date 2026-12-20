@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
-  <title>排行榜管理 · SnapBar</title>
+  <title>排行榜與題庫管理 · SnapBar</title>
   <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
   <main>
     <form id="login" class="panel">
       <small>SNAPBAR　/　AI SUMMIT</small>
-      <h1>排行榜管理</h1>
+      <h1>排行榜與題庫管理</h1>
       <label for="key">管理金鑰</label>
       <input id="key" type="password" autocomplete="off" required>
       <button class="primary">登入後台 →</button>
@@ -21,7 +21,7 @@
     </form>
     <p id="status" role="status"></p>
     <section id="dashboard" hidden>
-      <div class="bar"><h1>排行榜管理</h1><button id="reload">重新整理</button></div>
+      <div class="bar"><h1>場次管理</h1><button id="reload">重新整理</button></div>
       <div class="panel bar">
         <label>目前場次　<select id="events"></select></label>
         <form id="create" class="bar">
@@ -31,7 +31,7 @@
       </div>
       <div class="bar summary">
         <h2 id="title"></h2>
-        <div class="bar"><a id="play" target="_blank" rel="noopener">玩家頁 ↗</a><a id="stage" target="_blank" rel="noopener">投影與 QR Code ↗</a></div>
+        <div class="bar"><button class="primary" id="openBank">管理題庫</button><a id="play" target="_blank" rel="noopener">玩家頁 ↗</a><a id="stage" target="_blank" rel="noopener">投影與 QR Code ↗</a></div>
       </div>
       <div class="panel">
         <div class="bar" id="modes">
@@ -66,6 +66,33 @@
       <div class="bar"><button type="button" id="cancel">取消</button><button class="danger" id="accept">確認刪除</button></div>
     </form>
   </dialog>
+  <dialog id="bank" aria-labelledby="bankTitle">
+    <div class="bar"><h2 id="bankTitle"></h2><button id="closeBank">關閉</button></div>
+    <p id="bankStatus" role="status"></p>
+    <div id="catalog" hidden>
+      <div class="bar bank-types" id="bankTypes"></div>
+      <div class="bar">
+        <input type="search" id="bankSearch" placeholder="搜尋題目或答案" aria-label="搜尋題庫">
+        <select id="topic" aria-label="篩選主題"></select>
+        <button id="addItem" class="primary">＋ 新增題目</button>
+      </div>
+      <div class="bar bank-settings">
+        <label><input type="checkbox" id="customOnly"> 此類只出自訂題</label>
+        <small id="bankCount"></small>
+      </div>
+      <div id="bankRows"></div>
+    </div>
+    <form id="editItem" hidden>
+      <h3 id="editTitle"></h3>
+      <div id="fields"></div>
+      <div id="sample"></div>
+      <p>儲存後會公開在本場遊戲中。請使用模擬內容，勿填寫個人資料。</p>
+      <div class="bar"><button type="button" id="back">取消</button><button class="primary">儲存並發布</button></div>
+    </form>
+  </dialog>
+  <script src="/src/questions.js"></script>
+  <script src="/src/deck.js"></script>
   <script src="/admin/admin.js"></script>
+  <script src="/admin/bank.js"></script>
 </body>
 </html>

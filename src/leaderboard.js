@@ -7,6 +7,7 @@ const leaderboard = (() => {
     return /^[a-z0-9_-]{1,32}$/.test(event || '') ? event : 'summit';
   };
   const room = eventOf(new URL(location.href));
+  const deck = questionBank.player(room,endpoint,apikey);
   const storageKey = 'snapbar.dual.' + room;
   const offline = location.protocol === 'file:';
   const compare = (a,b) => b.count-a.count || a.misses-b.misses || a.ms-b.ms;
@@ -124,6 +125,7 @@ const leaderboard = (() => {
     const controller = request = new AbortController();
     const timeout = setTimeout(()=>controller.abort(),7000);
     const host = page==='host';
+    if (!host) deck.refresh();
     const entries = {};
     for (const kind of modes) {
       const state = profile[kind];
@@ -250,5 +252,5 @@ const leaderboard = (() => {
   };
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('online',refresh);
-  return { screen, host, finish };
+  return { screen, host, finish, deck };
 })();

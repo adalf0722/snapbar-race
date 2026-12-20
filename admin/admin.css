@@ -4,6 +4,36 @@
 #modes button { flex:1; padding:9px 4px; }
 #modes [aria-pressed=true] { color:var(--mint); border-color:var(--mint); background:#153637; }
 .reset-all { margin:20px 0; }
+#bank { width:min(94%,860px); max-height:92svh; padding:clamp(14px,3vw,26px); }
+#bank h2 { margin:0; overflow-wrap:anywhere; }
+#bankStatus { color:#ffda96; min-height:1.6em; }
+.bank-types { margin-bottom:16px; }
+.bank-types button { flex:1; padding-inline:6px; }
+.bank-types button[aria-pressed=true] { color:var(--mint); border-color:var(--mint); background:#153637; }
+.bank-settings { margin:14px 0; font-size:14px; }
+#customOnly { accent-color:var(--mint); }
+#bankSearch { flex:1; }
+#bankRows { max-height:48svh; overflow:auto; overscroll-behavior:contain; }
+.bank-row { display:flex; justify-content:space-between; align-items:center; padding:12px 6px; gap:10px; border-top:1px solid var(--line); }
+.bank-row strong,.bank-row span { display:block; overflow-wrap:anywhere; }
+.bank-row span { font-size:14px; color:#acc2d3; }
+.bank-row div:last-child { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.bank-row button { font-size:14px; padding:7px 12px; }
+#fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+#fields label { color:#acc2d3; font-size:14px; min-width:0; }
+#fields input,#fields select { display:block; width:100%; margin-top:4px; font-size:16px; }
+#sample { padding:16px; border-radius:12px; margin:18px 0; background:#eaf0f8; color:#182333; overflow-wrap:anywhere; }
+#sample b { display:inline-block; background:#ffe6bd; padding:3px 6px; border-radius:5px; border-bottom:2px solid #e8891c; }
+#sample div { margin-top:8px; color:#086250; }
+@media(max-width:620px) {
+  #bank .bank-types { display:grid; grid-template-columns:1fr 1fr; }
+  #bankSearch { flex-basis:100%; }
+  #fields { grid-template-columns:1fr; }
+  #bankRows { max-height:42svh; }
+  .bank-row div:last-child { max-width:72px; }
+  .bank-row div:first-child { flex:1; }
+  #bank button { font-size:14px; }
+}
 :root { color-scheme:dark; --line:#263c4c; --mint:#64fbd0; }
 body { margin:0; color:#eff8ff; background:radial-gradient(ellipse at top,#102d3a,transparent 75%),#040d18; min-height:100vh; font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif; }
 header,main { margin:auto; width:min(1040px,92%); }
